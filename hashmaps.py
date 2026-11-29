@@ -1,35 +1,7 @@
-#hash maps insetion and lookup time are both O(1) constant time! TIME COMPLEXITY CONSTANT. 
-
-#Two Sum lc 1
-#https://github.com/neetcode-gh/leetcode/blob/main/python/0001-two-sum.py
-class Solution:
-    def twoSum(self, nums: List[int], target: int) -> List[int]:
-        count_index = {}  # will store each val and index, so we cna lookup later
-        for i, num in enumerate(arr):#enuemrate gives index and element
-          complement = target - num #complement the number we need to pair with the num to get target
-          
-          if complement in num_to_index: #checkour hash map if we've seen thsicomplement, if yes means sum of current numbers add up to target
-            return [i, count_index[complement]] #so return its indices
-          
-          count_index[num]= i #if we havent seen it yet, we store the current number in the map with it's index, for later pairings
-          return []
-
- #create a hashmap to store value and index 
- #find compliment whichis thethe number we need to pair with the num to get target
-  #check if the current element exists in the hash map #it must be a differnent index, can tbe same element twice
-  #if does exist, return the index and element of current complement  
-  #if it doesnt, store the current number for later pairings(that reach the target)
-
-#looping through entire array once, constant lookups and inserts so: T:O(N) 
-
 #HASH MAP / HASH SET - Solutions
 #Template: hash maps insertion and lookup are both O(1) constant time! TIME COMPLEXITY CONSTANT.
 #So the whole idea is trade space for time: store what we've seen so we can look it up later instead of re-scanning.
 
-import collections
-import heapq
-from collections import defaultdict, Counter, OrderedDict, deque
-from typing import List, Optional
 
 
 # ======================================================================================================
@@ -57,6 +29,7 @@ from typing import List, Optional
 #Exactly 2 numbers -> the only pair is the answer.
 
 #1st solution- One Pass Hash Map
+from typing import List
 class Solution:
     def twoSum(self, nums: List[int], target: int) -> List[int]:
         # Time: O(n), Space: O(n)
@@ -71,9 +44,12 @@ class Solution:
         return []  #only reached if the loop finishes with no pair, sits OUTSIDE the loop on purpose
 
 # 1st Solution Logic:
-# Walk left to right once. For each number, ask: "have I already seen the number that completes me?"
-# If yes return both indices. If not, save myself in the map so a later number can find me.
-# We check BEFORE storing so a number never pairs with itself.
+# Start with an empty map, it will hold every number we've already walked past (number -> its index).
+# Walk the array left to right. For the current number, work out its complement: target - num.
+# Look the complement up in the map. If it's there, its partner is somewhere to the LEFT, so return [that index, i].
+# If it's not there, store the current number and its index, so a later number can find it.
+# We look BEFORE we store, so a number can never pair with itself.
+# Everything LEFT of i is in the map, and no pair in there sums to target, otherwise we would have already returned.
 # Tracing [2,7,11,15], target 9: i=0 num=2, complement 7 not in map -> store {2:0}. i=1 num=7, complement 2 is in map -> return [0,1].
 
 #- Time: O(n)  one pass, each lookup and insert is O(1).
@@ -89,6 +65,8 @@ class Solution:
 # Yes. Sorted array -> two pointers: l at the start, r at the end. If the sum is too small move l right, too big move r left.
 # If the array ISN'T sorted but they want indices back, I have to sort (value, original index) pairs first, which costs O(n log n)
 # time and O(n) space to hold the pairs, so it only truly wins on space when the input is already sorted.
+        
+from typing import List
 class Solution:
     def twoSum(self, nums: List[int], target: int) -> List[int]:
         # Time: O(n log n) for the sort (O(n) if already sorted), Space: O(n) for the pairs
@@ -105,6 +83,7 @@ class Solution:
         return []
 
 #2nd Solution- Brute Force (baseline, trade space for time the other way)
+from typing import List
 class Solution:
     def twoSum(self, nums: List[int], target: int) -> List[int]:
         # Time: O(n^2), Space: O(1)
@@ -114,7 +93,12 @@ class Solution:
                     return [i, j]
         return []
 
-#2nd Solution Logic: try every pair once. Easy to get right and uses no extra memory, but 10^4+ elements gets slow.
+# 2nd Solution Logic:
+# Pick a first number with i, then pick a second number with j, where j always starts at i + 1.
+# Starting j after i means we never reuse the same element and never check the same pair twice.
+# Add nums[i] + nums[j]. If it equals target, return both indices right away.
+# When j runs out, move i forward by one and try again with the new first number.
+# Every pair is tried exactly once, so if a valid pair exists we are guaranteed to find it.
 #- Time: O(n^2)  every pair is checked.
 #- Space: O(1)  no extra structures.
 
@@ -160,6 +144,7 @@ class Solution:
 #     RETURN res
 
 #1st solution- Prefix Sum Hash Map
+from typing import List
 class Solution:
     def subarraySum(self, nums: List[int], k: int) -> int:
         # Time: O(n), Space: O(n)
@@ -173,8 +158,12 @@ class Solution:
         return res
 
 # 1st Solution Logic:
-# sum(i..j) = prefix[j] - prefix[i-1]. We want that to equal k, so prefix[i-1] = prefix[j] - k.
-# At each index we look up how many earlier prefixes equal running - k, each one is a valid subarray ending here.
+# Keep running = the sum of everything from index 0 up to the current number, and prefix_count = how many times each running sum has appeared.
+# Start prefix_count with {0: 1}. That's the empty prefix, so subarrays that start at index 0 get counted.
+# For each number, add it to running.
+# A subarray ending here sums to k when some EARLIER prefix equals running - k, because sum(i..j) = prefix[j] - prefix[i-1].
+# So look up running - k in prefix_count and add that count to res. Each match is one valid subarray ending here.
+# Only AFTER the lookup, record the current running sum. Recording first would let k = 0 match itself and count an empty subarray.
 # Tracing [1,2,3], k=3: running=1, need -2, none. running=3, need 0 -> seen once, res=1 ([1,2]). running=6, need 3 -> seen once, res=2 ([3]).
 
 #- Time: O(n)  single pass, O(1) lookups and inserts.
@@ -189,6 +178,7 @@ class Solution:
 # Potential interview follow up- What if every number is positive? Can we do better on space?
 # Yes. With all positives the subarray sum only grows when we extend right and only shrinks when we move the left side in,
 # so a sliding window works with O(1) space. It breaks the moment there are negatives or zeros, because the sum is no longer monotonic.
+from typing import List
 class Solution:
     def subarraySum(self, nums: List[int], k: int) -> int:
         # ONLY valid when every number is strictly positive. Time: O(n), Space: O(1)
@@ -205,6 +195,7 @@ class Solution:
         return res
 
 #2nd Solution- Brute Force (running sum from every start)
+from typing import List
 class Solution:
     def subarraySum(self, nums: List[int], k: int) -> int:
         # Time: O(n^2), Space: O(1)
@@ -217,7 +208,12 @@ class Solution:
                     res += 1  #no break: later zeros/negatives could bring the sum back to k again
         return res
 
-#2nd Solution Logic: every start index, extend to the right keeping a running total, count each time it hits k.
+# 2nd Solution Logic:
+# Pick a start index and set total to 0 for it.
+# Extend the end one element at a time, adding nums[end] to total, so we never re-add from scratch.
+# Every time total equals k, add 1 to res. No break, later zeros or negatives can bring the sum back to k.
+# When the end reaches the end of the array, move to the next start and reset total.
+# Every start/end pair is checked once.
 #- Time: O(n^2)  every start/end pair.
 #- Space: O(1)  just counters.
 
@@ -252,6 +248,7 @@ class Solution:
 #Both empty -> True.
 
 #1st solution- Hash Map Count
+from collections import Counter
 class Solution:
     def isAnagram(self, s: str, t: str) -> bool:
         # Time: O(n), Space: O(1) for 26 letters
@@ -268,7 +265,12 @@ class Solution:
         return True  #every letter cancelled out perfectly
 
 # 1st Solution Logic:
-# If they're anagrams, every character added by s gets cancelled out by t, so every count ends at exactly 0.
+# If the lengths are different, return False right away, anagrams use exactly the same number of letters.
+# Make an empty count map. Loop through s and add 1 to each letter's count.
+# Loop through t and subtract 1 from each letter's count. A matching letter in t cancels one from s.
+# A letter whose count ends at 0 appeared the same number of times in both strings.
+# Check every count. If any isn't 0, one string had more of that letter, so return False.
+# If every count is 0, everything cancelled out, return True.
 # Tracing "anagram" vs "nagaram": a:3, n:1, g:1, r:1, m:1 from s, then t cancels each one -> all zero -> True.
 
 #- Time: O(n)  one pass over each string plus at most 26 map entries.
@@ -283,6 +285,7 @@ class Solution:
 # Potential interview follow up- What if the inputs contain unicode characters?
 # Yes. The 26 slot array breaks, but the hash map version doesn't care what the characters are, it just stores whatever key it sees.
 # So I'd stick with the dict (or Counter(s) == Counter(t)), space becomes O(k) where k is the number of distinct characters.
+from collections import Counter
 class Solution:
     def isAnagram(self, s: str, t: str) -> bool:
         # Time: O(n), Space: O(k) distinct characters
@@ -294,7 +297,11 @@ class Solution:
         # Time: O(n log n), Space: O(n) in Python since sorted() makes a new list
         return sorted(s) == sorted(t)  #sorted() turns each string into a sorted list of chars, anagrams become identical lists
 
-#2nd Solution Logic: two anagrams have the exact same letters, so after sorting they're literally the same sequence.
+# 2nd Solution Logic:
+# Sort the letters of s, then sort the letters of t.
+# Anagrams have the same letters with the same counts, so after sorting they become the exact same list.
+# Compare the two sorted lists. Equal means True, different means False.
+# Lists of different lengths are never equal, so no separate length check is needed.
 #- Time: O(n log n)  the sort dominates.
 #- Space: O(n)  sorted() builds new lists (O(1) only if you could sort in place in another language).
 
@@ -351,6 +358,9 @@ class Solution:
 #     RETURN all the lists in groups
 
 #1st solution- Count Tuple as Key
+from typing import List
+from collections import defaultdict
+from collections import Counter
 class Solution:
     def groupAnagrams(self, strs: List[str]) -> List[List[str]]:
         # Time: O(n * k), Space: O(n * k)
@@ -363,8 +373,11 @@ class Solution:
         return list(groups.values())  #we only need the grouped lists, not the keys
 
 # 1st Solution Logic:
-# Two words are anagrams exactly when their letter counts match, so the count IS the identity of the group.
-# Same count -> same key -> they land in the same list.
+# Make a map from fingerprint -> list of words. The fingerprint is the word's letter counts.
+# For each word, make a 26 slot count array and add 1 to the slot of every letter (a is slot 0, z is slot 25).
+# Turn the array into a tuple. Lists can't be dict keys, tuples can.
+# Append the word to the list for that tuple. Anagrams have the same counts, so they land in the same list.
+# At the end, return all the lists in the map.
 # Tracing ["eat","tea","tan"]: "eat" and "tea" both give the same tuple, "tan" gives a different one -> [["eat","tea"],["tan"]].
 
 #- Time: O(n * k)  n words, each scanned once at length k, building the key is O(k).
@@ -379,6 +392,9 @@ class Solution:
 # Potential interview follow up- What if the words can contain unicode / any characters, not just a-z?
 # Yes. The 26 slot count breaks, so I'd go with the sorted key (works for any character), or key on a tuple of sorted
 # (char, count) pairs which is O(k) per word without sorting the whole word: tuple(sorted(Counter(word).items())).
+from typing import List
+from collections import defaultdict
+from collections import Counter
 class Solution:
     def groupAnagrams(self, strs: List[str]) -> List[List[str]]:
         # Time: O(n * k) hashing + sorting only DISTINCT chars, Space: O(n * k)
@@ -389,6 +405,8 @@ class Solution:
         return list(groups.values())
 
 #2nd Solution- Sorted Word as Key
+from typing import List
+from collections import defaultdict
 class Solution:
     def groupAnagrams(self, strs: List[str]) -> List[List[str]]:
         # Time: O(n * k log k), Space: O(n * k)
@@ -397,7 +415,11 @@ class Solution:
             groups["".join(sorted(word))].append(word)  #sorted(word) gives a list of chars in order, "".join glues it back into a string. "eat","tea","ate" all become "aet"
         return list(groups.values())
 
-#2nd Solution Logic: sorting a word's letters gives a "canonical form", so "eat", "tea", "ate" all become "aet".
+# 2nd Solution Logic:
+# Make a map from sorted-letters -> list of words.
+# For each word, sort its letters and join them back into a string. "eat", "tea" and "ate" all become "aet".
+# Use that string as the key and append the word to its list.
+# Anagrams sort to the same string, so they end up in the same list. Return all the lists.
 #- Time: O(n * k log k)  sorting each word costs k log k.
 #- Space: O(n * k)  all words stored plus the sorted keys.
 
@@ -429,6 +451,7 @@ class Solution:
 #Majority barely above half like [2,2,1,1,2] -> still works since > n/2 is strict.
 
 #1st solution- Hash Map Count
+from typing import List
 class Solution:
     def majorityElement(self, nums: List[int]) -> int:
         # Time: O(n), Space: O(n)
@@ -440,7 +463,9 @@ class Solution:
                 return num
 
 # 1st Solution Logic:
-# Count occurrences as we go, the first number whose count passes n // 2 is the majority.
+# Make a counts map and set half = len(nums) // 2. A majority has to appear MORE than this many times.
+# Go through the array, adding 1 to the current number's count.
+# The moment a number's count passes half, it's the majority. Return it, no need to see the rest.
 # Tracing [3,2,3]: half = 1. 3 -> count 1, 2 -> count 1, 3 -> count 2 > 1 -> return 3.
 
 #- Time: O(n)  one pass, O(1) per update.
@@ -455,6 +480,8 @@ class Solution:
 # Potential interview follow up- What if the majority element might NOT exist?
 # Yes. Boyer-Moore only gives a candidate, so I add a second pass that counts the candidate and checks count > n // 2,
 # returning None (or -1) if it fails. Still O(n) time and O(1) space.
+from typing import List
+from typing import Optional
 class Solution:
     def majorityElementMaybe(self, nums: List[int]) -> Optional[int]:
         # Time: O(n), Space: O(1)
@@ -466,13 +493,18 @@ class Solution:
         return candidate if nums.count(candidate) > len(nums) // 2 else None  #second pass: nums.count() verifies the candidate REALLY has more than half, otherwise no majority exists
 
 #2nd Solution- Sorting
+from typing import List
 class Solution:
     def majorityElement(self, nums: List[int]) -> int:
         # Time: O(n log n), Space: O(1) if sorted in place (Python's sort uses up to O(n) internally)
         nums.sort()  #sorts the caller's list in place, equal values end up grouped together
         return nums[len(nums) // 2]  #the majority takes up more than half the array, so no matter where its block sits it must cover the middle index
 
-#2nd Solution Logic: whatever value occupies more than half the sorted array has to include the middle position.
+# 2nd Solution Logic:
+# Sort the array, so equal values end up grouped together.
+# The majority appears more than half the time, so its group is longer than n / 2.
+# A group that long can't fit entirely in the left half or entirely in the right half, so it has to cover the middle.
+# So whatever sits at index n // 2 is the majority, return it.
 #- Time: O(n log n)  the sort.
 #- Space: O(1) extra from our side, but it modifies the caller's array.
 
@@ -489,6 +521,7 @@ class Solution:
 #         IF num == candidate: count += 1     # a vote for the candidate
 #         ELSE: count -= 1                    # a vote against cancels one vote for it
 #     RETURN candidate                        # majority outnumbers all others combined, so it survives the cancelling
+from typing import List
 class Solution:
     def majorityElement(self, nums: List[int]) -> int:
         # Time: O(n), Space: O(1)
@@ -500,9 +533,13 @@ class Solution:
             count += 1 if num == candidate else -1  #same as candidate = +1 vote, different = -1 vote (cancels one)
         return candidate  #the majority has more than half the votes, so it can't be fully cancelled and is what's left
 
-#3rd Solution Logic: pair off each majority vote with a non-majority vote and cancel them. Because the majority has more than half
-#the votes, it still has leftovers after every cancellation, so it's the candidate standing at the end.
-#Tracing [2,2,1,1,1,2,2]: cand 2 (1), 2 (2), 1 (1), 1 (0), 1 -> new cand 1 (1), 2 (0), 2 -> new cand 2 (1) -> return 2.
+# 3rd Solution Logic:
+# Keep a candidate and a count (its net votes). Both start empty.
+# For each number: if count is 0, make this number the new candidate, all earlier votes have cancelled out.
+# If the number equals the candidate, count goes up by 1. If it's different, count goes down by 1, a vote against cancels a vote for.
+# Every drop cancels a pair of DIFFERENT numbers, and the majority has more than half the votes, so it can't be fully cancelled.
+# When the loop ends, the candidate is the majority.
+# Tracing [2,2,1,1,1,2,2]: cand 2 (1), 2 (2), 1 (1), 1 (0), 1 -> new cand 1 (1), 2 (0), 2 -> new cand 2 (1) -> return 2.
 #- Time: O(n)  single pass.
 #- Space: O(1)  two variables.
 
@@ -532,6 +569,7 @@ class Solution:
 #No duplicates at all -> False.
 
 #1st solution- Hash Map of Last Seen Index
+from typing import List
 class Solution:
     def containsNearbyDuplicate(self, nums: List[int], k: int) -> bool:
         # Time: O(n), Space: O(n)
@@ -543,7 +581,10 @@ class Solution:
         return False
 
 # 1st Solution Logic:
-# Only the nearest earlier copy matters, so keeping just the last index per value is enough.
+# Make a map last_seen: number -> the most recent index we saw it at.
+# For each index i and number: if the number is in last_seen AND the gap i - last_seen[num] is at most k, return True.
+# Either way, overwrite last_seen[num] with i. The newest copy is always the closest one to any future duplicate.
+# Only the nearest earlier copy matters, so one index per value is enough.
 # Tracing [1,2,3,1], k=3: 1 stored at 0, then at i=3 the gap is 3 - 0 = 3 <= 3 -> True.
 
 #- Time: O(n)  single pass.
@@ -559,6 +600,7 @@ class Solution:
 # Yes. Bucket idea: split values into buckets of width valueDiff + 1, so two numbers in the SAME bucket are automatically close enough.
 # Only the two neighboring buckets could hold a close number, and I check those by actual difference.
 # I keep at most indexDiff elements in the buckets (sliding window), so this is O(n) time. A balanced BST / sorted container is the O(n log k) alternative.
+from typing import List
 class Solution:
     def containsNearbyAlmostDuplicate(self, nums: List[int], indexDiff: int, valueDiff: int) -> bool:
         # Time: O(n), Space: O(min(n, indexDiff))
@@ -588,6 +630,7 @@ class Solution:
 #         add nums[i] to window
 #         IF window size > k: remove nums[i - k]   # the oldest element just fell out of range
 #     RETURN False
+from typing import List
 class Solution:
     def containsNearbyDuplicate(self, nums: List[int], k: int) -> bool:
         # Time: O(n), Space: O(min(n, k))
@@ -600,7 +643,12 @@ class Solution:
                 window.remove(nums[i - k])  #nums[i - k] is the element that just fell out of range, drop it
         return False
 
-#2nd Solution Logic: any duplicate within k positions must be inside the last k elements, so we only remember those.
+# 2nd Solution Logic:
+# Keep a set called window. It holds only the last k numbers.
+# For each number: if it's already in the window, there's a copy within k positions, return True.
+# Otherwise add it to the window.
+# If the window now has more than k numbers, remove nums[i - k], the oldest one. It's too far away to matter anymore.
+# The window never holds more than k numbers, so memory stays at O(k).
 #- Time: O(n)  each element is added and removed once.
 #- Space: O(min(n, k))  the window never holds more than k elements.
 
@@ -647,8 +695,11 @@ class Solution:
         return True  #every note letter found a copy
 
 # 1st Solution Logic:
-# The magazine is our supply, the note is our demand. Every note letter consumes one unit of supply.
-# If supply ever hits 0 when we need a letter, it's impossible.
+# Count every letter in the magazine. This is our supply of each letter.
+# Walk the note one letter at a time. Each letter needs one copy from the supply.
+# If the supply for that letter is 0 (or it never appeared), return False, we've run out.
+# Otherwise subtract 1 from that letter's supply, that copy is now used up.
+# If we get through the whole note, every letter found a copy, return True.
 # Tracing note "aa", magazine "aab": a:2, b:1. First a -> 1 left, second a -> 0 left, done -> True.
 
 #- Time: O(m + n)  one pass over the magazine, one over the note.
@@ -663,6 +714,7 @@ class Solution:
 # Potential interview follow up- What if the magazine is huge or comes as a stream, or the characters are unicode?
 # Yes. The dict approach already handles unicode. For a huge magazine I count the NOTE instead (it's small), then stream the magazine
 # once, decrementing as I see needed letters, and return True the moment every needed count hits 0. Memory is then O(note letters).
+from collections import Counter
 class Solution:
     def canConstructStream(self, ransomNote: str, magazine_chunks) -> bool:
         # magazine_chunks yields pieces of the magazine (e.g. lines read from a file)
@@ -690,7 +742,12 @@ class Solution:
                 return False  #no copy left, can't build the note
         return True
 
-#2nd Solution Logic: for each note letter, find a copy in the magazine and throw it away so it can't be used again.
+# 2nd Solution Logic:
+# Copy the magazine into a list. Strings can't be changed, a list can.
+# For each letter in the note, look for a copy of it in the list.
+# If it's found, remove that copy so it can't be used again. If not, return False.
+# If every note letter was matched, return True.
+# Every letter scans the list, which is why this is O(n * m).
 #- Time: O(n * m)  each note letter scans the magazine.
 #- Space: O(m)  the list copy.
 
@@ -699,6 +756,7 @@ class Solution:
 # A: Strings are immutable, and scanning and removing for every letter is what makes it n times m.
 
 #3rd Solution- Counter Subtraction (one liner)
+from collections import Counter
 class Solution:
     def canConstruct(self, ransomNote: str, magazine: str) -> bool:
         # Time: O(m + n), Space: O(1) for 26 letters
@@ -729,6 +787,7 @@ class Solution:
 #All elements identical -> True at the second element.
 
 #1st solution- Hash Set
+from typing import List
 class Solution:
     def containsDuplicate(self, nums: List[int]) -> bool:
         # Time: O(n), Space: O(n)
@@ -740,7 +799,10 @@ class Solution:
         return False  #made it through the whole array with no repeats
 
 # 1st Solution Logic:
-# A set only stores unique values and checks membership in O(1), so the first repeat gets caught immediately.
+# Make an empty set called seen.
+# For each number: if it's already in seen, we've met this value before, return True.
+# Otherwise add it to seen and move on.
+# If the loop ends, every value was new, return False.
 # Tracing [1,2,3,1]: add 1, 2, 3, then 1 is already in seen -> True.
 
 #- Time: O(n)  one pass, O(1) per lookup and insert.
@@ -756,6 +818,7 @@ class Solution:
 # Yes. Sort in place and compare neighbors (2nd solution), that's O(n log n) time and O(1) extra space.
 # The trade off is I give up the linear time and I mutate the input. If the values are guaranteed to be in 1..n, I could
 # also mark visited values by negating nums[abs(num) - 1] in place, which is O(n) time and O(1) space.
+from typing import List
 class Solution:
     def containsDuplicateInRange(self, nums: List[int]) -> bool:
         # ONLY valid when every value is in 1..n. Time: O(n), Space: O(1) (mutates nums while running)
@@ -767,6 +830,7 @@ class Solution:
         return False
 
 #2nd Solution- Sorting
+from typing import List
 class Solution:
     def containsDuplicate(self, nums: List[int]) -> bool:
         # Time: O(n log n), Space: O(1) extra (sorts the caller's array in place)
@@ -776,7 +840,11 @@ class Solution:
                 return True
         return False
 
-#2nd Solution Logic: sorting puts equal values side by side, so one pass comparing neighbors finds any duplicate.
+# 2nd Solution Logic:
+# Sort the array, so equal values end up right next to each other.
+# Walk from index 1 and compare each number with the one on its left.
+# If any pair is equal, return True. If we reach the end, return False.
+# Starting at 1 guarantees nums[i - 1] exists.
 #- Time: O(n log n)  the sort dominates.
 #- Space: O(1)  no new structures, but it reorders the caller's array.
 
@@ -785,6 +853,7 @@ class Solution:
 # A: It's n log n and it mutates the input, and copying first costs linear space.
 
 #3rd Solution- One Liner
+from typing import List
 class Solution:
     def containsDuplicate(self, nums: List[int]) -> bool:
         # Time: O(n), Space: O(n)
@@ -827,6 +896,7 @@ class Solution:
 #             IF len(res) == k: RETURN res
 
 #1st solution- Bucket Sort
+from typing import List
 class Solution:
     def topKFrequent(self, nums: List[int], k: int) -> List[int]:
         # Time: O(n), Space: O(n)
@@ -846,9 +916,11 @@ class Solution:
                     return res
 
 # 1st Solution Logic:
-# Counting gives us frequencies, but sorting them costs O(n log n). Since frequencies are bounded by n,
-# we can use them as array indices instead, so no sort is needed.
-# Scanning the buckets from the right gives the most frequent numbers first.
+# Count how often each number appears (num -> frequency).
+# Make n + 1 empty buckets. The bucket index is a frequency, and a number can appear at most n times.
+# Put each number into the bucket that matches its frequency.
+# Walk the buckets from the highest frequency down to 1, so the most frequent numbers come first.
+# Add numbers to the result as you go, and return as soon as you have k.
 # Tracing [1,1,1,2,2,3], k=2: count {1:3, 2:2, 3:1}. buckets[3]=[1], buckets[2]=[2], buckets[1]=[3]. Walk from 3 down -> [1, 2].
 
 #- Time: O(n)  counting is O(n), filling buckets is O(distinct), scanning buckets is O(n).
@@ -883,6 +955,9 @@ def misra_gries(stream, k):
     return counters
 
 #2nd Solution- Min Heap of Size k
+from typing import List
+from collections import Counter
+import heapq
 class Solution:
     def topKFrequent(self, nums: List[int], k: int) -> List[int]:
         # Time: O(n log k), Space: O(n)
@@ -894,7 +969,11 @@ class Solution:
                 heapq.heappop(heap)  #pops the smallest frequency
         return [num for freq, num in heap]  #what survives are the k most frequent, we only need the numbers
 
-#2nd Solution Logic: keep only the k best seen so far. Whenever the heap grows past k, evict the weakest one (smallest frequency).
+# 2nd Solution Logic:
+# Count the frequencies, then make an empty min heap of (frequency, number).
+# Push each number in. The heap keeps the smallest frequency on top.
+# If the heap grows past k, pop the top. That's the weakest candidate, it can never be in the top k.
+# After every number has been pushed, the heap holds the k most frequent. Return their numbers.
 #- Time: O(n log k)  n distinct values at worst, each push/pop costs log k.
 #- Space: O(n)  the count map, plus O(k) for the heap.
 
@@ -903,6 +982,8 @@ class Solution:
 # A: It keeps the weakest of the current k on top, so evicting is log k.
 
 #3rd Solution- Sort by Frequency (easiest baseline)
+from typing import List
+from collections import Counter
 class Solution:
     def topKFrequent(self, nums: List[int], k: int) -> List[int]:
         # Time: O(n log n), Space: O(n)
@@ -947,8 +1028,11 @@ class Solution:
         return -1  #every character repeats
 
 # 1st Solution Logic:
-# We can't know a char is unique until we've seen the whole string, hence two passes.
-# Pass 1 builds the counts, pass 2 finds the leftmost char with a count of 1.
+# Pass 1: loop through the string and count how many times each character appears.
+# Pass 2: loop through the string again, in order, with its index.
+# Return the first index whose character has a count of 1. That's the leftmost unique character.
+# If pass 2 finds none, every character repeats, so return -1.
+# We can't know a character is unique until we've seen the whole string, which is why we need two passes.
 # Tracing "leetcode": l:1, e:3, t:1, c:1, o:1, d:1. First pass over the string hits 'l' at index 0 with count 1 -> return 0.
 
 #- Time: O(n)  two linear passes.
@@ -961,6 +1045,8 @@ class Solution:
 # Potential interview follow up- What if the string is a stream and I need the first unique character at any moment?
 # Yes. I keep a count map plus a queue (deque) of characters in arrival order. On every query I pop from the front of the queue while the
 # front character's count is above 1, because it's no longer unique. Whatever is at the front is the answer. Each char enters and leaves the queue once, so it's amortized O(1).
+from typing import Optional
+from collections import deque
 class FirstUniqueChar:
     # add: amortized O(1), firstUnique: amortized O(1), Space: O(k) distinct characters
     def __init__(self):
@@ -993,8 +1079,11 @@ class Solution:
         candidates = [idx for idx in first.values() if idx != -1]  #keep only indices of chars that never repeated
         return min(candidates) if candidates else -1  #the smallest surviving index is the FIRST unique character
 
-#2nd Solution Logic: instead of recounting, remember where each char first appeared and cross it out if it ever shows up again.
-#Only the survivors matter, and the smallest surviving index is the answer.
+# 2nd Solution Logic:
+# Make a map first: character -> index of its first appearance.
+# Loop through the string once. If the character is already in the map, set its value to -1, it repeated. Otherwise store its index.
+# Afterwards, the values that aren't -1 are the indices of characters that appeared exactly once.
+# Return the smallest of those indices, or -1 if there are none.
 #- Time: O(n)  one pass over the string, then at most 26 values to scan.
 #- Space: O(1)  at most 26 keys.
 
@@ -1027,6 +1116,7 @@ class Solution:
 #One array empty -> empty result.
 
 #1st solution- Hash Set
+from typing import List
 class Solution:
     def intersection(self, nums1: List[int], nums2: List[int]) -> List[int]:
         # Time: O(n + m), Space: O(n + m)
@@ -1038,7 +1128,10 @@ class Solution:
         return list(res)  #problem wants a list back, not a set
 
 # 1st Solution Logic:
-# Anything in nums2 that's also in nums1 is in the intersection, the sets take care of uniqueness for us.
+# Put nums1 into a set. It removes duplicates and gives O(1) lookups.
+# Make an empty result set.
+# Go through nums2. If a number is in the first set, it exists in both arrays, so add it to the result set.
+# The result is a set, so a shared value is only recorded once. Convert it to a list and return.
 # Tracing [1,2,2,1] and [2,2]: set1 = {1,2}, 2 is in set1 -> res = {2} -> [2].
 
 #- Time: O(n + m)  build set1 in O(n), scan nums2 in O(m).
@@ -1053,6 +1146,7 @@ class Solution:
 # Potential interview follow up- What if the arrays are already sorted, or one is way smaller than the other?
 # Yes. Already sorted -> use the two pointer version directly, O(n + m) time and O(1) extra space, no sort cost.
 # One much smaller -> put the SMALLER one in the set and stream the bigger one against it, so memory is O(min(n, m)).
+from typing import List
 class Solution:
     def intersectionSmallerFirst(self, nums1: List[int], nums2: List[int]) -> List[int]:
         # Time: O(n + m), Space: O(min(n, m))
@@ -1077,6 +1171,7 @@ class Solution:
 #             IF res is empty OR res[-1] != nums1[i]: append nums1[i]   # skip duplicates
 #             i += 1, j += 1
 #     RETURN res
+from typing import List
 class Solution:
     def intersection(self, nums1: List[int], nums2: List[int]) -> List[int]:
         # Time: O(n log n + m log m), Space: O(1) extra besides the output (sorting in place)
@@ -1096,7 +1191,12 @@ class Solution:
                 j += 1
         return res
 
-#2nd Solution Logic: when both arrays are sorted, the smaller front value can never match anything further in the other array, so we advance it.
+# 2nd Solution Logic:
+# Sort both arrays, then put a pointer i on nums1 and a pointer j on nums2, both at 0.
+# Compare nums1[i] and nums2[j]. The smaller one can't match anything left in the other array, so move that pointer forward.
+# If they're equal, we found a shared value. Add it unless it's the same as the last value in the result (sorted order puts duplicates side by side).
+# After a match, move both pointers forward.
+# Stop when either pointer runs out of its array.
 #- Time: O(n log n + m log m)  the sorts (the walk itself is O(n + m)).
 #- Space: O(1)  besides the output, but it reorders the caller's arrays.
 
@@ -1105,6 +1205,7 @@ class Solution:
 # A: Sorted order puts duplicates right next to each other.
 
 #3rd Solution- One Liner
+from typing import List
 class Solution:
     def intersection(self, nums1: List[int], nums2: List[int]) -> List[int]:
         # Time: O(n + m), Space: O(n + m)
@@ -1146,6 +1247,7 @@ class Solution:
 #     RETURN res
 
 #1st solution- Hash Map Count
+from typing import List
 class Solution:
     def intersect(self, nums1: List[int], nums2: List[int]) -> List[int]:
         # Time: O(n + m), Space: O(n)
@@ -1161,8 +1263,10 @@ class Solution:
         return res
 
 # 1st Solution Logic:
-# The count map acts like an inventory of nums1. Each match in nums2 spends one unit of inventory.
-# So the number of times a value lands in the result is min(count in nums1, count in nums2).
+# Count every number in nums1. This is the inventory of copies nums1 can still give.
+# Go through nums2. If a number still has a count above 0 in the inventory, add it to the result.
+# Then subtract 1 from its count. That copy is spent, so a value never appears more times than nums1 has it.
+# So each value lands in the result min(count in nums1, count in nums2) times.
 # Tracing [1,2,2,1] and [2,2]: counts {1:2, 2:2}. First 2 -> take it (1 left), second 2 -> take it (0 left) -> [2,2].
 
 #- Time: O(n + m)  one pass over each array.
@@ -1176,6 +1280,8 @@ class Solution:
 # Yes. Sorted -> skip the sort and run the two pointer walk, O(n + m) time with O(1) space.
 # nums1 much smaller -> build the count map from nums1 (the small one) and stream through nums2, so memory is O(n) for the small array only.
 # nums2 on disk, nums1 fits in memory -> same thing, count nums1 and read nums2 in chunks, never loading all of it. Code for that:
+from typing import List
+from collections import Counter
 class Solution:
     def intersectStream(self, nums1: List[int], nums2_chunks) -> List[int]:
         # nums2_chunks is any iterable that yields chunks (lists) of nums2, e.g. reading a file block by block
@@ -1192,6 +1298,7 @@ class Solution:
 # so equal values always land in the same bucket pair, then intersect each bucket pair in memory one at a time.
 
 #2nd Solution- Sort + Two Pointers
+from typing import List
 class Solution:
     def intersect(self, nums1: List[int], nums2: List[int]) -> List[int]:
         # Time: O(n log n + m log m), Space: O(1) extra besides the output
@@ -1210,7 +1317,12 @@ class Solution:
                 j += 1
         return res
 
-#2nd Solution Logic: same walk as problem 11 but every match is kept, so each shared copy is paired off exactly once.
+# 2nd Solution Logic:
+# Sort both arrays, with pointers i and j at 0.
+# The smaller front value can't match anything left on the other side, so move that pointer forward.
+# On equal values, add the value to the result and move BOTH pointers, so this pair of copies can't be matched again.
+# No duplicate check this time, repeated values should stay.
+# Stop when either array runs out.
 #- Time: O(n log n + m log m)  sorts dominate, the walk is O(n + m).
 #- Space: O(1)  besides the output.
 
@@ -1273,8 +1385,12 @@ class Solution:
         return True
 
 # 1st Solution Logic:
-# A valid replacement is a perfect pairing, so each side can only ever point to one partner.
-# Checking both directions catches two different letters trying to become the same letter.
+# If the lengths differ, return False.
+# Keep two maps: s_to_t (what each s letter turned into) and t_to_s (which s letter produced each t letter).
+# Walk both strings together, c1 from s and c2 from t.
+# If c1 already maps to a different letter than c2, one letter would need two replacements, return False.
+# If c2 was already produced by a different letter than c1, two letters would become the same one, return False.
+# Otherwise record the pairing in both maps and keep going. If the loop ends, return True.
 # Tracing "egg" vs "add": e->a, g->d, then g->d again matches -> True. "foo" vs "bar": o->a then o->r conflicts -> False.
 
 #- Time: O(n)  single pass over the strings.
@@ -1321,7 +1437,12 @@ class Solution:
                 used.add(c2)  #and mark c2 as taken
         return True
 
-#2nd Solution Logic: same idea as two maps, the set just replaces the reverse map since all we ever ask about t chars is "already taken?".
+# 2nd Solution Logic:
+# Keep one map (s letter -> t letter) and a set of t letters that are already used.
+# Walk both strings together. If c1 already has a mapping, it has to equal c2, otherwise return False.
+# If c1 is new, check that c2 isn't already used by another letter. If it is, return False.
+# Otherwise save the mapping and add c2 to used.
+# The set replaces the reverse map, since all we ever ask about t letters is "already taken?".
 #- Time: O(n)  single pass.
 #- Space: O(1)  fixed alphabet.
 
@@ -1338,7 +1459,10 @@ class Solution:
             return [first.setdefault(c, len(first)) for c in x]  #setdefault inserts c with the next id only if it's new, and returns its id. "egg" -> [0,1,1], "add" -> [0,1,1]
         return len(s) == len(t) and pattern(s) == pattern(t)  #same length and identical shape means isomorphic
 
-#3rd Solution Logic: isomorphic strings have the exact same shape of repeats, so label each char by when it first appeared and compare the labels.
+# 3rd Solution Logic:
+# Write a helper that turns a string into its shape: give each character an id in order of first appearance (0, 1, 2 ...).
+# "egg" becomes [0, 1, 1] and "add" also becomes [0, 1, 1].
+# If the lengths match and the two shapes are identical, the strings are isomorphic.
 
 
 # ======================================================================================================
@@ -1365,6 +1489,7 @@ class Solution:
 #Single number is at the very start or very end -> order doesn't matter.
 
 #1st solution- Hash Set Toggle
+from typing import List
 class Solution:
     def singleNumber(self, nums: List[int]) -> int:
         # Time: O(n), Space: O(n)
@@ -1377,7 +1502,11 @@ class Solution:
         return seen.pop()  #everything paired up and vanished except the single number, pop() returns that last element
 
 # 1st Solution Logic:
-# Anything that appears twice gets added then removed, so it vanishes from the set.
+# Make an empty set seen. It holds the numbers that are currently unpaired.
+# For each number: if it's in seen, its pair just showed up, so remove it.
+# If it's not in seen, add it and wait for its pair.
+# Every number that appears twice gets added then removed, so it disappears from the set.
+# At the end only the single number is left, pop it and return it.
 # Tracing [4,1,2,1,2]: add 4, add 1, add 2, remove 1, remove 2 -> {4} -> return 4.
 
 #- Time: O(n)  single pass, O(1) per add/remove.
@@ -1390,6 +1519,7 @@ class Solution:
 # Potential interview follow up- Single Number II (LC 137): every number appears THREE times except one?
 # Yes. XOR no longer cancels triples, so I count each bit position across all numbers. Any bit whose total isn't divisible by 3
 # belongs to the single number. O(32 * n) = O(n) time, O(1) space. (A Counter would be the O(n) space hash map version.)
+from typing import List
 class Solution:
     def singleNumberII(self, nums: List[int]) -> int:
         # Time: O(n), Space: O(1)
@@ -1403,6 +1533,7 @@ class Solution:
         return res
 
 #2nd Solution- XOR (the O(1) space one)
+from typing import List
 class Solution:
     def singleNumber(self, nums: List[int]) -> int:
         # Time: O(n), Space: O(1)
@@ -1411,8 +1542,12 @@ class Solution:
             res ^= num  #^ is XOR. a ^ a = 0, so any number seen twice wipes itself out, and order doesn't matter
         return res  #only the unpaired number survives
 
-#2nd Solution Logic: XOR is commutative and associative, so the order doesn't matter, and equal numbers wipe each other out to 0.
-#Tracing [4,1,2,1,2]: 0^4=4, 4^1=5, 5^2=7, 7^1=6, 6^2=4 -> return 4.
+# 2nd Solution Logic:
+# Start res at 0. XOR with 0 changes nothing (0 ^ a = a).
+# XOR every number into res.
+# A number XORed with itself gives 0 (a ^ a = 0), and order doesn't matter, so every pair wipes itself out.
+# Only the number with no pair survives. Return res.
+# Tracing [4,1,2,1,2]: 0^4=4, 4^1=5, 5^2=7, 7^1=6, 6^2=4 -> return 4.
 #- Time: O(n)  single pass.
 #- Space: O(1)  one variable.
 
@@ -1423,12 +1558,17 @@ class Solution:
 # A: XOR everything to get a xor b, split the numbers by any set bit in it, and XOR each group.
 
 #3rd Solution- Math with a Set
+from typing import List
 class Solution:
     def singleNumber(self, nums: List[int]) -> int:
         # Time: O(n), Space: O(n)
         return 2 * sum(set(nums)) - sum(nums)  #set sum counts each value once, doubling it counts pairs twice and the single number twice, subtracting the real sum (single counted once) leaves exactly the single number
 
-#3rd Solution Logic: 2 * (a + b + c) - (a + a + b + b + c) = c, the number that was only counted once. Cute, but uses O(n) space and can be asked as a trick.
+# 3rd Solution Logic:
+# Take the sum of the set (each distinct value once) and double it.
+# Subtract the real sum of the array (each pair counted twice, the single number counted once).
+# Pairs cancel out, and the single number is counted twice minus once, so what's left is exactly the single number.
+# 2 * (a + b + c) - (a + a + b + b + c) = c. Cute, but it uses O(n) space.
 
 
 # ======================================================================================================
@@ -1469,6 +1609,8 @@ class Solution:
 #     RETURN result
 
 #1st solution- Group by Name
+from typing import List
+from collections import defaultdict
 class Solution:
     def invalidTransactions(self, transactions: List[str]) -> List[str]:
         # Time: O(n^2) worst case, Space: O(n)
@@ -1492,9 +1634,12 @@ class Solution:
         return res  #built from the original list in order, so duplicates and ordering are preserved
 
 # 1st Solution Logic:
-# Rule 1 only needs the transaction itself. Rule 2 needs other transactions by the same person, so we group by name up front
-# and only compare within that group.
-# A transaction never conflicts with itself because its city equals its own city, so including it in the group is safe.
+# Parse every transaction into (name, time, amount, city), and group the parsed transactions by name.
+# Parse everything first. A later transaction can make an earlier one invalid, so each one needs to see all the others by that name.
+# Go through the ORIGINAL list in order. If the amount is over 1000, it's invalid, add it and skip the city check.
+# Otherwise scan only this person's transactions. If one is in a different city and within 60 minutes (either direction, inclusive), it's invalid.
+# One conflict is enough, add it and stop scanning. A transaction never conflicts with itself, its city equals its own city.
+# Walking the original list keeps the output order and the duplicates.
 # Tracing ["alice,20,800,mtv","alice,50,100,beijing"]: same name, different city, |20 - 50| = 30 <= 60 -> both are invalid.
 
 #- Time: O(n^2)  worst case all transactions share a name so each one scans the whole group.
@@ -1510,6 +1655,8 @@ class Solution:
 # Yes. Keep, per name, a deque of recent transactions. When a new one arrives, drop entries older than 60 minutes from the front,
 # check the remaining for a different city (and flag BOTH the new one and the matching old ones since the rule is symmetric), then append the new one.
 # The deque stays small because only the last 60 minutes are kept, so each arrival is amortized O(window size).
+from typing import List
+from collections import defaultdict
 class TransactionMonitor:
     # process: amortized O(window size) per arrival, Space: O(transactions in the last 60 minutes)
     # Assumes transactions arrive in non-decreasing time order.
@@ -1548,6 +1695,9 @@ class TransactionMonitor:
 #             move lo forward to drop everything with time < t - 60, remove their cities from window
 #             IF (window size - window count of THIS city) > 0: mark bad     # someone in the window has a different city
 #     RETURN transactions whose index is in bad, in the original order
+from typing import List
+from collections import defaultdict
+from collections import Counter
 class Solution:
     def invalidTransactions(self, transactions: List[str]) -> List[str]:
         # Time: O(n log n), Space: O(n)
@@ -1575,8 +1725,13 @@ class Solution:
                     bad.add(idx)
         return [t for i, t in enumerate(transactions) if i in bad]  #rebuild in original input order using the saved indices
 
-#2nd Solution Logic: after sorting by time, "within 60 minutes" is a contiguous range, so instead of scanning every other transaction
-#we keep a window and a count of cities in it. If the window holds more transactions than ones in our own city, a different city exists.
+# 2nd Solution Logic:
+# Parse each transaction and mark amounts over 1000 as bad right away. Group (time, city, original index) by name.
+# For each person, sort their transactions by time, so "within 60 minutes" is one contiguous slice.
+# Keep a window [lo, hi) and a count of the cities inside it. For each transaction, grow hi to include everything up to 60 minutes after it, and move lo past everything more than 60 minutes before it.
+# The window includes the transaction itself, so (window size - count of its own city) is how many are in a DIFFERENT city.
+# If that's above 0, mark it bad. lo and hi only move forward, so each person's walk is linear.
+# At the end, return the bad transactions in their original input order.
 #- Time: O(n log n)  sorting each group dominates, the window pointers only move forward so the walk is O(n).
 #- Space: O(n)  the groups and the bad set.
 
@@ -1671,9 +1826,11 @@ class LRUCache:
             del self.cache[lru.key]  #and delete it from the map, this is why the node stores its key
 
 # 1st Solution Logic:
-# Hash map alone can't track ordering, a list alone can't find a node in O(1), so we combine them.
-# Map -> find the node instantly. Doubly linked list -> move or remove that node instantly.
-# Every get or put moves the node to the right end, so the left end is always the next one to evict.
+# Use two structures: a map key -> node for instant lookup, and a doubly linked list ordered by recency.
+# Two dummy nodes sit at the ends. left.next is the LEAST recently used, right.prev is the MOST recently used.
+# get: if the key is there, unlink its node and re-insert it at the right end (we just used it), then return its value. Otherwise return -1.
+# put: if the key exists, unlink the old node. Make a new node, add it to the map and insert it at the right end.
+# If the cache is now over capacity, the node right after the left dummy is the oldest. Unlink it and delete its key from the map (that's why the node stores its key).
 # Tracing capacity 2: put(1,1), put(2,2), get(1) -> order is 2,1. put(3,3) evicts 2 (left.next) -> order is 1,3. get(2) -> -1.
 
 #- Time: O(1)  dict lookups plus pointer rewiring, no loops anywhere.
@@ -1691,6 +1848,7 @@ class LRUCache:
 # each with its own lock, so threads touching different shards don't block each other.
 import threading
 
+from collections import OrderedDict
 class ThreadSafeLRUCache:
     # Time: O(1) per op (plus lock wait), Space: O(capacity)
     def __init__(self, capacity: int):
@@ -1715,6 +1873,7 @@ class ThreadSafeLRUCache:
 # frequency (freq -> ordered keys) and tracks the current minimum frequency, still O(1) per operation.
 
 #2nd Solution- OrderedDict (the shortcut)
+from collections import OrderedDict
 class LRUCache:
     # Time: O(1) for get and put, Space: O(capacity)
     def __init__(self, capacity: int):
@@ -1733,7 +1892,12 @@ class LRUCache:
         if len(self.cache) > self.cap:
             self.cache.popitem(last=False)  #last=False pops from the LEFT end, which is the least recently used
 
-#2nd Solution Logic: OrderedDict is internally a hash map + doubly linked list, so it's literally the 1st solution built in.
+# 2nd Solution Logic:
+# OrderedDict keeps keys in order: left end is the least recently used, right end is the most recently used.
+# get: if the key is missing, return -1. Otherwise move_to_end (it was just used) and return its value.
+# put: write the value, then move_to_end. A new or updated key is the most recent either way.
+# If the size is over capacity, popitem(last=False) removes the oldest key from the left end.
+# Internally it's the same hash map + doubly linked list as the 1st solution.
 #- Time: O(1)  move_to_end and popitem are constant time.
 #- Space: O(capacity).
 
@@ -1807,8 +1971,11 @@ class MyHashMap:
                 return
 
 # 1st Solution Logic:
-# The hash function narrows the search from "all keys" to "keys in one bucket", which stays small if keys spread out evenly.
-# Collisions are handled by chaining, so multiple keys can share a bucket without overwriting each other.
+# Make 1000 buckets. Each bucket is a list of [key, value] pairs, and the hash function is key % 1000.
+# put: go to the key's bucket and scan it. If the key is there, overwrite its value, otherwise append [key, value].
+# get: go to the key's bucket and scan it. Return the value if found, otherwise -1.
+# remove: go to the bucket, find the key, and pop that pair.
+# Different keys can land in the same bucket (a collision). The scan inside the bucket tells them apart.
 # Tracing put(1,1), put(1001,2): both hash to bucket 1, so the bucket holds [[1,1],[1001,2]]. get(1001) scans the bucket and returns 2.
 
 #- Time: O(1) average  bucket lookup is O(1), scanning a short chain is O(n / size). Worst case O(n) if everything collides.
@@ -1883,7 +2050,11 @@ class MyHashMap:
     def remove(self, key: int) -> None:
         self.data[key] = -1  #"deleting" just resets the slot to the empty marker
 
-#2nd Solution Logic: when the key range is small and known, skip hashing entirely and use the key as the array index.
+# 2nd Solution Logic:
+# Make an array of 10^6 + 1 slots filled with -1. The key IS the index.
+# put: write the value at data[key]. get: read data[key], it's -1 if never set. remove: set data[key] back to -1.
+# No hashing and no collisions, every operation is one array access.
+# The cost is memory: one slot for every possible key, even if only a few are used.
 #- Time: O(1)  guaranteed, there are no collisions to scan through.
 #- Space: O(max key)  wasteful if you only store a handful of keys.
 
