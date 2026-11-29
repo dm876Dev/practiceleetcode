@@ -72,9 +72,9 @@ def sliding_window_dynamic_longest_sum(a, S):
 # whose elements are ALL distinct, or 0 if there isn't one."
 
 #2. Clarifying questions
-#Do I return 0 when no window qualifies? (Yes, so best can start at 0.)
-#Could k be larger than the array? (Then there's no window at all, return 0.)
-#Are the values bounded small, like 1..10^5? (Then a plain array could replace the count map.)
+#Are the values small and bounded (like 1..10^5)? (If so, a plain count array replaces the hash map.)
+#Is the array fully in memory, or could it stream in? (The window only keeps k elements, so it still works.)
+#Do you want just the best sum, or also where that window starts? (Then I save the start index whenever best improves.)
 
 #3. Strategy/method, trade offs
 #Fixed window of size k. Keep the window sum and a count map of what's inside. Each step add nums[r], drop nums[r - k], and if the
@@ -85,6 +85,19 @@ def sliding_window_dynamic_longest_sum(a, S):
 #No valid window (e.g. all values equal) -> return 0.
 #k = 1 -> every window is distinct, answer is the max element.
 #Count hits 0 after removing the old element -> delete the key, otherwise len(count) lies about distinct values.
+
+#PSEUDOCODE
+# FUNCTION maximumSubarraySum(nums, k):
+#     count = map of num -> how many times it's in the window        # tells us what's inside, and how many DIFFERENT values
+#     cur = 0, best = 0                                              # cur = window sum, best stays 0 if no window is valid
+#     FOR r from 0 to len(nums) - 1:
+#         cur += nums[r], count[nums[r]] += 1                        # the new right element enters the sum and the map
+#         IF r >= k:                                                 # window now has k + 1 elements, one too many
+#             cur -= nums[r - k], count[nums[r - k]] -= 1            # the old left element leaves the sum and the map
+#             IF count[nums[r - k]] == 0: delete that key            # so size of count is exactly the number of distinct values
+#         IF r >= k - 1 AND size of count == k:                      # window is full, and k keys means all k values differ
+#             best = max(best, cur)                                  # valid window, does its sum beat the best?
+#     RETURN best
 
 #1st solution- Fixed Window + Count Map
 class Solution:
@@ -122,6 +135,16 @@ class Solution:
 # Potential interview follow up- What if I need the NUMBER of valid windows instead of the best sum?
 # Yes. Same loop, but instead of the max, add one to a counter whenever r >= k - 1 and len(count) == k.
 
+#PSEUDOCODE
+# FUNCTION maximumSubarraySum(nums, k):
+#     window = empty set, l = 0, cur = 0, best = 0                   # the set only ever holds distinct values, at most k of them
+#     FOR r from 0 to len(nums) - 1:
+#         WHILE nums[r] in window OR size of window == k:           # can't add it: it's a repeat, or the window is already full
+#             remove nums[l] from window, cur -= nums[l], l += 1     # push out the leftmost value until there's room
+#         add nums[r] to window, cur += nums[r]                      # now it's safe to take the new right element
+#         IF size of window == k: best = max(best, cur)              # k distinct values in the window, so it's a valid candidate
+#     RETURN best
+
 #2nd Solution- Dynamic Window with a Set (window is always distinct)
 class Solution:
     def maximumSubarraySum(self, nums: List[int], k: int) -> int:
@@ -156,9 +179,9 @@ class Solution:
 #"So we're given an integer array and a number k, and we need to return the maximum AVERAGE of any contiguous subarray of length k."
 
 #2. Clarifying questions
-#Can the numbers be negative? (Yes, so best must start from a real window, not from 0.)
-#Is k always at most n? (Then there is always at least one window.)
-#How precise does the answer need to be? (Floating point is fine, we only divide once at the end.)
+#Will I be asked for many different k on the same array? (Then I build prefix sums once and reuse them.)
+#Is the array fully in memory, or could it stream in? (The window only needs the last k elements.)
+#Do you want just the average, or also where that window starts?
 
 #3. Strategy/method, trade offs
 #Max average = max sum / k, since k is constant. So find the max sum of any k-length window using the fixed window template, and divide once.
@@ -225,9 +248,9 @@ class Solution:
 # at least the target, or 0 if none exists."
 
 #2. Clarifying questions
-#Are all numbers positive? (That's what makes the shrinking window valid, see the follow up for negatives.)
-#Do I return 0 when no subarray reaches the target? (Yes.)
-#Could one number already be >= target? (Then the answer is 1.)
+#Do you want just the length, or also the subarray itself? (Then I save l and r whenever best improves.)
+#Will I get many different targets on the same array? (Then I build prefix sums once and binary search each target.)
+#Is memory tight? (The window uses O(1) extra space, the prefix sum + binary search version uses O(n).)
 
 #3. Strategy/method, trade offs
 #Dynamic window, SHORTEST type: grow r every step, and while the window sum is at least target, record its length and shrink from the left to look for something shorter.
@@ -237,6 +260,17 @@ class Solution:
 #No window reaches target -> best never changes, return 0.
 #Single element already >= target -> answer 1.
 #Whole array needed -> answer n.
+
+#PSEUDOCODE
+# FUNCTION minSubArrayLen(target, nums):
+#     l = 0, curr = 0                                                # curr = sum of the window nums[l..r]
+#     best = len(nums) + 1                                           # longer than any real window, so the first valid one replaces it
+#     FOR r from 0 to len(nums) - 1:
+#         curr += nums[r]                                            # grow the window by one on the right
+#         WHILE curr >= target:                                      # the window is valid, so it's worth recording
+#             best = min(best, r - l + 1)                            # +1 because l and r are both inside the window
+#             curr -= nums[l], l += 1                                # shrink, a SHORTER window might still be valid
+#     RETURN best, or 0 if best never changed                      # best never changed means no window reached the target
 
 #1st solution- Dynamic Window (shortest)
 class Solution:
@@ -268,6 +302,15 @@ class Solution:
 # Potential interview follow up- What if the array can contain negatives?
 # Yes. The sliding window breaks, so I'd use prefix sums with a monotonic deque of candidate start indices. O(n) time, and it handles negatives.
 # For positives only, the O(n log n) prefix sum + binary search version is the 2nd solution below.
+
+#PSEUDOCODE
+# FUNCTION minSubArrayLen(target, nums):
+#     pre = prefix sums, pre[0] = 0, pre[i] = sum of the first i elements   # sum of nums[i..j-1] is pre[j] - pre[i]
+#                                                                           # all positive, so pre is strictly increasing (sorted)
+#     FOR each start index i:
+#         j = first index where pre[j] >= pre[i] + target            # binary search: the earliest end that reaches the target
+#         IF j exists: best = min(best, j - i)                       # nums[i..j-1] has length j - i
+#     RETURN best, or 0 if no start ever found a long enough subarray
 
 #2nd Solution- Prefix Sums + Binary Search
 class Solution:
@@ -301,9 +344,9 @@ class Solution:
 # We need the MINIMUM number of operations to bring x to exactly 0, or -1 if it's impossible."
 
 #2. Clarifying questions
-#Are all numbers positive? (Yes, that's what makes the window approach valid.)
-#Can I use zero operations, or must x end exactly at 0? (It must hit exactly 0.)
-#Can the removed elements be both from the left and the right? (Yes, any mix.)
+#Do you want just the number of operations, or also which ends were removed? (Then I save the best window's l and r, everything outside it was removed.)
+#How large can the sum get, could it overflow a 32 bit int? (Python doesn't care, Java would need a long.)
+#Is memory tight? (The window uses O(1) extra space, the prefix map uses O(n).)
 
 #3. Strategy/method, trade offs
 #Flip the problem: whatever we remove from the two ends adds up to x, so the elements LEFT in the middle form a contiguous subarray summing to total - x.
@@ -314,6 +357,17 @@ class Solution:
 #x bigger than the total -> target is negative, return -1.
 #x equals the total -> target is 0, the middle is empty, answer is n.
 #No middle subarray with that sum -> best stays -1, return -1.
+
+#PSEUDOCODE
+# FUNCTION minOperations(nums, x):
+#     target = sum(nums) - x                                         # removed ends add to x, so the KEPT middle adds to total - x
+#     IF target < 0: RETURN -1                                       # we'd need to remove more than the whole array
+#     l = 0, curr = 0, best = -1                                     # best = longest valid middle, -1 means none found yet
+#     FOR r from 0 to len(nums) - 1:
+#         curr += nums[r]                                            # grow the middle on the right
+#         WHILE curr > target: curr -= nums[l], l += 1               # too big, positives mean only removing from the left can fix it
+#         IF curr == target: best = max(best, r - l + 1)             # exact sum, and the LONGEST middle means the FEWEST removals
+#     RETURN len(nums) - best, or -1 if best == -1                   # whatever is outside the window is what we removed
 
 #1st solution- Dynamic Window on the Middle (longest)
 class Solution:
@@ -350,6 +404,18 @@ class Solution:
 # Potential interview follow up- What if the numbers can be zero or negative?
 # Yes. The shrinking logic breaks, so I'd use the prefix sum hash map from the hash map file: store the FIRST index of each prefix sum and look up running - target. That's the 2nd solution.
 
+#PSEUDOCODE
+# FUNCTION minOperations(nums, x):
+#     target = sum(nums) - x, IF target < 0: RETURN -1               # same reframe: find the longest middle that sums to target
+#     first = {0: -1}                                                # prefix sum -> FIRST index it appeared at, -1 = empty prefix
+#     running = 0, best = 0 if target == 0 else -1                   # target 0 means keep nothing, which is a valid middle of length 0
+#     FOR each (i, num) in nums:
+#         running += num                                             # prefix sum up to index i
+#         IF (running - target) in first:                            # an earlier prefix exactly target behind us
+#             best = max(best, i - first[running - target])          # the stretch between them sums to target
+#         IF running not in first: first[running] = i                # only store the FIRST time, earlier start = longer span
+#     RETURN len(nums) - best, or -1 if best == -1
+
 #2nd Solution- Prefix Sum Hash Map (longest subarray with sum = target)
 class Solution:
     def minOperations(self, nums: List[int], x: int) -> int:
@@ -385,9 +451,9 @@ class Solution:
 #"So we're given a string, and we need to return the length of the longest substring that has no repeated characters."
 
 #2. Clarifying questions
-#Is it only letters or any characters (digits, symbols, spaces)? (A set or map handles all of them.)
-#Is it case sensitive? ('a' and 'A' are different.)
-#Do I return the length or the substring itself? (Length, but I can save the start index too.)
+#Is the comparison case sensitive, is 'a' the same as 'A'? (Decides whether I lowercase first.)
+#If you want the substring itself, which one do I return on a tie, the first? (I'd save the start index whenever best improves.)
+#Could the string stream in? (The window only needs the current characters, so it still works.)
 
 #3. Strategy/method, trade offs
 #Dynamic window, LONGEST type. Keep a set of the characters in the window. When the new character is already in the set the window is invalid, so shrink from the left until it's gone, then add it and record the length.
@@ -397,6 +463,16 @@ class Solution:
 #Empty string -> 0.
 #All same characters -> 1.
 #All distinct -> the whole string.
+
+#PSEUDOCODE
+# FUNCTION lengthOfLongestSubstring(s):
+#     window = empty set, l = 0, best = 0                            # the set holds the characters currently in the window
+#     FOR r from 0 to len(s) - 1:
+#         WHILE s[r] in window:                                      # adding s[r] would make a repeat, so the window is invalid
+#             remove s[l] from window, l += 1                        # drop from the left until the old copy of s[r] is gone
+#         add s[r] to window                                         # window is valid again, take the new character
+#         best = max(best, r - l + 1)                                # a valid window, does its length beat the best?
+#     RETURN best
 
 #1st solution- Dynamic Window with a Set
 class Solution:
@@ -443,6 +519,17 @@ class Solution:
             best = max(best, r - l + 1)
         return best
 
+#PSEUDOCODE
+# FUNCTION lengthOfLongestSubstring(s):
+#     last = map of char -> the latest index it appeared at          # lets us jump l instead of removing one by one
+#     l = 0, best = 0
+#     FOR each (r, c) in s:
+#         IF c in last AND last[c] >= l:                             # the old copy is INSIDE the window, a real repeat
+#             l = last[c] + 1                                        # jump l to just past it, the window is valid again
+#         last[c] = r                                                # always remember the newest index of c
+#         best = max(best, r - l + 1)
+#     RETURN best
+
 #2nd Solution- Last Seen Index (l jumps instead of shrinking)
 class Solution:
     def lengthOfLongestSubstring(self, s: str) -> int:
@@ -473,9 +560,9 @@ class Solution:
 #"So we're given a binary array, and we need to return the length of the longest run of consecutive 1s."
 
 #2. Clarifying questions
-#Only 0s and 1s? (Yes, binary.)
-#Is the array possibly empty or all zeros? (Then the answer is 0.)
-#Will I get a follow up about flipping up to k zeros? (That's LC 1004, same window with a bigger limit.)
+#Do you want just the length of the longest run, or also where it starts?
+#Could the data stream in? (A running counter works online with O(1) memory.)
+#Might a follow up let me flip up to k zeros? (Then I use the window with a zero count, same code with a bigger limit.)
 
 #3. Strategy/method, trade offs
 #Dynamic window, LONGEST type, where "valid" means the window has no zeros. Count zeros as they enter, and while the count is over the limit (0 here) shrink from the left.
@@ -485,6 +572,17 @@ class Solution:
 #All ones -> the whole array.
 #All zeros -> 0.
 #Empty array -> 0.
+
+#PSEUDOCODE
+# FUNCTION findMaxConsecutiveOnes(nums):
+#     l = 0, zeros = 0, best = 0                                     # zeros = how many zeros are currently inside the window
+#     FOR r from 0 to len(nums) - 1:
+#         IF nums[r] == 0: zeros += 1                                # a zero entered, the window is now invalid
+#         WHILE zeros > 0:                                           # our limit is 0 zeros, so shrink until none are left
+#             IF nums[l] == 0: zeros -= 1                            # the element leaving was a zero, so the count drops
+#             l += 1
+#         best = max(best, r - l + 1)                                # window is all ones now, record its length
+#     RETURN best                                                    # (for LC 1004 change the WHILE to: zeros > k)
 
 #1st solution- Dynamic Window (count zeros inside)
 class Solution:
@@ -556,9 +654,9 @@ class Solution:
 #"So we're given an array of prices by day, and we need to return the maximum profit from buying on one day and selling on a LATER day, or 0 if no profit is possible."
 
 #2. Clarifying questions
-#Can I buy and sell only once? (Yes, one transaction.)
-#Do I return 0 when prices only fall? (Yes.)
-#Can buy and sell be on the same day? (That would be profit 0, so it doesn't matter.)
+#Do you want just the max profit, or also the buy and sell days? (Then I track the buy day and the best sell day.)
+#Is there any transaction fee or cooldown? (That would turn it into a DP problem.)
+#Could prices stream in? (The buy pointer and best profit work online.)
 
 #3. Strategy/method, trade offs
 #Window with l = buy day and r = sell day, r always to the right of l. Walk r forward. If prices[r] is lower than prices[l], that's a better buy day, so l jumps to r.
@@ -569,6 +667,14 @@ class Solution:
 #Prices only go down -> best stays 0.
 #Single price -> 0.
 #Lowest price is the last day -> no sell day after it, profit from earlier pairs still counts.
+
+#PSEUDOCODE
+# FUNCTION maxProfit(prices):
+#     l = 0, best = 0                                                # l = cheapest buy day seen so far, best stays 0 if prices only fall
+#     FOR r from 1 to len(prices) - 1:                               # r = the day we try to sell, always after l
+#         IF prices[r] < prices[l]: l = r                            # cheaper day found, buying here beats every earlier buy day
+#         ELSE: best = max(best, prices[r] - prices[l])              # otherwise it's a sell day, profit = sell price - buy price
+#     RETURN best
 
 #1st solution- Two Pointer Window (l = buy, r = sell)
 class Solution:
@@ -694,9 +800,9 @@ class Solution:
 #"So we're given an array and an integer k, and we need to return True if there are two equal numbers whose indices are at most k apart."
 
 #2. Clarifying questions
-#Is memory a concern? (The window set only holds k elements, a full map would hold up to n.)
-#Could this be a stream? (Both approaches work online.)
-#Can k be larger than the array? (Then it reduces to plain contains duplicate.)
+#Is memory a concern? (A sliding window set only holds k elements while a full map holds up to n.)
+#Could this be a stream where I only see one element at a time? (Both approaches still work online.)
+#Are the values plain ints, or arbitrary objects? (They'd need to be hashable for the set or map.)
 
 #3. Strategy/method, trade offs
 #Sliding window set of the last k elements. For each r, if nums[r] is already in the window there's a copy within k positions. Otherwise add it, and once the window is too wide remove the oldest element.
@@ -706,6 +812,15 @@ class Solution:
 #k = 0 -> an index can't pair with itself, so False (the window is emptied right after each add).
 #Duplicates farther apart than k -> not valid, the old copy already left the window.
 #No duplicates at all -> False.
+
+#PSEUDOCODE
+# FUNCTION containsNearbyDuplicate(nums, k):
+#     window = empty set                                             # holds only the last k elements, nothing older matters
+#     FOR r from 0 to len(nums) - 1:
+#         IF nums[r] in window: RETURN True                          # an equal value inside the window is within k positions
+#         add nums[r] to window                                      # remember it so later elements can match against it
+#         IF r >= k: remove nums[r - k]                              # window has k + 1 elements, so the oldest one falls out
+#     RETURN False                                                   # never found a nearby pair
 
 #1st solution- Fixed Window Set (nums fixed: your version used `a`, and had a duplicate `return False`)
 class Solution:
