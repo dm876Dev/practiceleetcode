@@ -1,228 +1,539 @@
+#TWO POINTERS - Solutions
+#Template: use two indexes to walk through the data in one pass instead of re-scanning it. Two flavors:
+#OPPOSITE direction (l starts at the front, r at the back, they move toward each other) and
+#SAME direction (slow and fast, fast scans ahead and slow marks where the next good element goes). TIME COMPLEXITY IS USUALLY O(n), SPACE O(1).
+
+
+
+# ======================================================================================================
+#TEMPLATES
+# ======================================================================================================
+
+#Opposite direction (l and r move toward each other):
+def opposite_direction(a):
+    l, r = 0, len(a) - 1  #one pointer at each end
+    while l < r:  #stop when they meet or cross
+        #...compare / swap / decide using a[l] and a[r]...
+        l += 1  #move whichever pointer(s) the problem says, here both inward
+        r -= 1
+
+#Same direction (slow and fast):
+def same_direction(a):
+    slow = 0  #slow = where the next kept element goes
+    for fast in range(len(a)):  #fast scans every element once
+        if a[fast] != 0:  #(whatever "keep this one" means for the problem)
+            a[slow] = a[fast]  #write it at slow's spot
+            slow += 1  #and move slow forward
+    return slow  #slow = how many we kept
+
+#Fast and slow on a linked list (fast jumps 2 nodes, slow jumps 1):
+def fast_slow(head):
+    slow = fast = head  #same starting point
+    while fast and fast.next:  #fast needs two nodes ahead to jump
+        fast = fast.next.next
+        slow = slow.next
+    return slow  #when fast hits the end, slow is at the middle
+
+
+# ======================================================================================================
+#1. Valid Palindrome (LC 125)
+# ======================================================================================================
 #https://leetcode.com/problems/valid-palindrome/
-#opposite direction two pointer method
+
+#1. Restate the problem
+#"So we're given a string, and we need to return True if it reads the same forward and backward once we ignore everything that isn't a
+# letter or a number, and ignore upper vs lower case."
+
+#2. Clarifying questions
+#Is the string ASCII only, or could it have unicode letters? (isalnum() handles unicode, a manual a-z check does not.)
+#Can I build a cleaned copy, or do you need O(1) extra space? (That decides two pointers vs join + reverse.)
+#Can I use built ins like isalnum() and [::-1], or should I write the check by hand? (Decides whether I need the helper function version.)
+
+#3. Strategy/method, trade offs
+#Opposite direction two pointers: l at the start, r at the end. On each side skip anything that isn't a letter or number, then compare the two
+#characters ignoring case, and move both inward. O(n) time, O(1) space.
+#Cleaning the string first with join and comparing it to its reverse is also O(n) time, shorter to write, but it costs O(n) extra space for the copy.
+
+#4. Edge cases
+#Only punctuation or spaces like " " or ".," -> nothing is left to compare, so it's a palindrome, return True.
+#Digits mixed with letters like "0P" -> '0' and 'p' are different, return False.
+#Single character -> True.
+#Different case like "Aa" -> equal once lowercased, True.
+
+#PSEUDOCODE
+# FUNCTION isPalindrome(s):
+#     l = 0, r = len(s) - 1
+#     WHILE l < r:
+#         WHILE l < r AND s[l] is not alphanumeric: l += 1       # skip junk on the left, l < r so the pointers can't cross while skipping
+#         WHILE l < r AND s[r] is not alphanumeric: r -= 1       # skip junk on the right
+#         IF lowercase(s[l]) != lowercase(s[r]): RETURN False    # two real characters that don't match, can't be a palindrome
+#         l += 1, r -= 1                                         # they matched, move both inward
+#     RETURN True                                                # every pair matched
+
+#1st solution- Opposite Direction Two Pointers
 class Solution:
-    def validPalindrome(self, s: str) -> bool:
-        l = 0
-        r = len(s)-1
-        while l < r:
-            while l<r and not s[l].isalnum(): #checks if l pointer is not alphanumeric
-                l+=1 #movingn it forward
-            while l<r and not s[r].isalnum(): #checks if r pointer is not alphanumeric
-                r-=1 #moving it backward 
-            #now we have valid alphanumeric characters, we compare left and right chcarcters if different(ignoring the cases while doing so by converting them to lowercase)
-            if s[l].lower() != s[r].lower(): #check if left and right characters are diff and concert them to lowercase
-                return False #if last check don't work, exits the entire function
-            #if checks pass, then skip if body and continue the loop 
-            #move both pointers inwards -
-            l += 1 
-            r -= 1
-        return True   #if entire loop passes all our checks, our string is a palidrome
-
-    
-#you can also do reversing the string with string slicing g [::-1]-
-
-class Solution:
-    def validPalindrome(self, s: str) -> bool:
-        #use expression generator to create a new string
-        
-        # Create a new string using .join() on empty seperate '' to combine characters without spaces
-        # and use generator expresion- new_list = [expression for item in iterable if condition]
-        # it loops through each character in s, filters out anything that isn't a letter or number, 
-        # and converts  remaining characters to lowercase, finally joins them together into new_string.
-        
-        new_string = ''.join(c.lower() for c in s if c.isalnum())
-        
-        if new_string != new.string[::-1]:
-            return False
-        return True
-
-
-class Solution:
-    def validPalindrome(self, s: str) -> bool:
-        new_string = ''.join(c.lower() for c in s if c.isalnum())
-        
-        if new_string == new_string[::-1]:
-            return True
-        return False
-#OR
-
-        # if new_string != new_string[::-1]:
-        #     return False
-        # return True
-
-    
-#without using the built in  .isalnum() function you can create a helper function in the beginning
-
-class Solution:
-    def is_alphanumeric(c): #c is the input the function recieves
-            return ('a' <= c.lower() <= 'z') or ('0' <= c <= '9') #any character fo the string between or include a-z and 0-9
-            return ("a"<= c <= "z") or ("A"<= c <= 'Z') or ('0' <= c <= '9')
-
-    def is_alphanumeric(c):
-            return('a' <)
     def isPalindrome(self, s: str) -> bool:
-        #Two pointer
-        l, r= 0, len(s) -1
-        while l < r :
-            while l < r and not is_alphanumeric(s[l]): #if not alphanumeric skip over
-                l += #traverse that string
-            while l < r and not is_alphanumeric(s[r]):
-                r -=
-            if s[l].lower != s[r].lower:
-                return False
-
+        # Time: O(n), Space: O(1)
+        l = 0
+        r = len(s) - 1
+        while l < r:
+            while l < r and not s[l].isalnum(): #checks if l pointer is not alphanumeric
+                l += 1 #moving it forward
+            while l < r and not s[r].isalnum(): #checks if r pointer is not alphanumeric
+                r -= 1 #moving it backward
+            #now we have valid alphanumeric characters, we compare left and right characters, ignoring the case by converting both to lowercase
+            if s[l].lower() != s[r].lower(): #if left and right characters are different
+                return False #exits the entire function
+            #if the check passes, skip the if body and continue the loop
+            #move both pointers inwards -
             l += 1
             r -= 1
+        return True #if the entire loop passes all our checks, our string is a palindrome
 
-        return True
-        #Reverse string usiing string slice method
-        def is_alnum(c):
-            return ('a'<= c <= 'z') or ('A'<= c <= 'Z') or ('0'<= c <= '9')
-        
-        def isPalindrome(self, s: str) -> bool:
-            #generator expression, list comprehnesion type of msyntax
-            #expression for c in iterable if condition
-            new_string = ''.join(c.lower() for c in s if is_alnum(c))
+# 1st Solution Logic:
+# Use two pointers: l at index 0, r at the last index.
+# Move l right and r left past anything that isn't a letter or number (keep l < r so they can't cross).
+# Lowercase both characters and compare. If they differ, return False.
+# If they match, move both inward and repeat. Everything outside l and r is already matched or skipped.
+# If the pointers meet or cross with no mismatch, return True.
+# Tracing "Aba,": r skips ',' and lands on 'a'. 'A' vs 'a' match. l=1, r=1 -> stop -> True.
 
-            if new_string != new_string[::-1]:
-                return False
-            return True
-            #return new_string == newstring[::-1]
+#- Time: O(n)  each pointer only moves inward, every character is looked at once.
+#- Space: O(1)  two index variables.
 
-
-
-
-
-
-#https://leetcode.com/problems/middle-of-the-linked-list/
-#fast slow two pointer method(one direction):
-# Definition for singly-linked list.
-# class ListNode:
-#     def __init__(self, val=0, next=None):
-#         self.val = val
-#         self.next = next
+# 1st Solution Follow ups:
+# Q: Why do the inner while loops also check l < r?
+# A: Otherwise a string made only of punctuation would run the pointers past each other and index out of range.
+#
+# Potential interview follow up- Valid Palindrome II (LC 680): you can delete at most ONE character, can it become a palindrome?
+# Yes. Run the same two pointers, and on the first mismatch try skipping either the left or the right character, and check if the rest is a palindrome.
 class Solution:
-    def middleNode(self, head: ListNode | None) -> ListNode | None:
+    def validPalindromeII(self, s: str) -> bool:
+        # Time: O(n), Space: O(1)
+        def is_pal(l, r):  #plain palindrome check on s[l..r]
+            while l < r:
+                if s[l] != s[r]:
+                    return False
+                l += 1
+                r -= 1
+            return True
+        l, r = 0, len(s) - 1
+        while l < r:
+            if s[l] != s[r]:  #first mismatch: we get ONE deletion, try dropping the left or the right character
+                return is_pal(l + 1, r) or is_pal(l, r - 1)
+            l += 1
+            r -= 1
+        return True
+
+#2nd Solution- Clean the String, Compare to its Reverse
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        # Time: O(n), Space: O(n)
+        #use a generator expression to create a new string
+        # Create a new string using .join() on the empty separator '' to combine characters without spaces
+        # and a generator expression: new_list = [expression for item in iterable if condition]
+        # it loops through each character in s, filters out anything that isn't a letter or number,
+        # and converts the remaining characters to lowercase, finally joins them together into new_string.
+        new_string = ''.join(c.lower() for c in s if c.isalnum())
+        return new_string == new_string[::-1] #a palindrome equals its own reverse, [::-1] makes the reversed copy
+        #same thing written out: if new_string != new_string[::-1]: return False, then return True
+
+# 2nd Solution Logic:
+# Keep only the letters and numbers, lowercase them, and join them into one string.
+# Reverse that string with [::-1] and compare it to the original. Equal means palindrome.
+
+#- Time: O(n)  one pass to clean, one pass to reverse and compare.
+#- Space: O(n)  the cleaned string and its reversed copy.
+
+# 2nd Solution Follow ups:
+# Q: Why prefer the two pointer version?
+# A: Same time, but it needs no extra copy, and it can stop at the first mismatch instead of cleaning the whole string first.
+
+#3rd Solution- Two Pointers with a Hand Written Helper (no isalnum)
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        # Time: O(n), Space: O(1)
+        def is_alphanumeric(c): #c is the input the function receives
+            return ('a' <= c <= 'z') or ('A' <= c <= 'Z') or ('0' <= c <= '9') #a-z, A-Z or 0-9 only
+        l, r = 0, len(s) - 1
+        while l < r:
+            while l < r and not is_alphanumeric(s[l]): #if not alphanumeric skip over
+                l += 1
+            while l < r and not is_alphanumeric(s[r]):
+                r -= 1
+            if s[l].lower() != s[r].lower():
+                return False
+            l += 1
+            r -= 1
+        return True
+
+#3rd Solution Logic: same walk as the 1st solution, but the "is it a letter or number" check is our own helper using character ranges instead of isalnum().
+
+
+# ======================================================================================================
+#2. Middle of the Linked List (LC 876)
+# ======================================================================================================
+#https://leetcode.com/problems/middle-of-the-linked-list/
+
+# Definition for singly-linked list.
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+#1. Restate the problem
+#"So we're given the head of a singly linked list, and we need to return the middle node, and if there are two middle nodes, the second one."
+
+#2. Clarifying questions
+#Can I just traverse the list, or am I allowed to modify it? (Fast and slow only reads it, either way.)
+#Could the list be huge or come as a stream, so counting it first is a problem? (Fast and slow finds the middle in one pass without knowing the length.)
+#Is the list guaranteed to have no cycle? (A cycle would make the fast pointer loop forever, that's the cycle detection problem.)
+
+#3. Strategy/method, trade offs
+#Fast and slow pointers (same direction): both start at head. Slow moves one node per step, fast moves two. When fast reaches the end,
+#slow has covered half the list, so it's in the middle. O(n) time, O(1) space.
+#Counting the nodes first and then walking n // 2 steps also works, but it's two passes. Putting every node in an array is O(n) space.
+
+#4. Edge cases
+#Single node -> that node.
+#Two nodes -> the second one (the second middle).
+#Odd length -> the exact middle. Even length -> the second of the two middle nodes.
+
+#1st solution- Fast and Slow Pointers
+from typing import Optional
+class Solution:
+    def middleNode(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # Time: O(n), Space: O(1)
         slow = fast = head #same starting point
 
-        while fast and fast.next: #while fast node and next node exists
-            fast= fast.next.next #move the fast node forward by 2 nodes
-            slow = slow.next #move forward by one node
-        return slow #return the the middle one AKA second middle since this fucntion works for both examples even and odd num of nodes 
+        while fast and fast.next: #while the fast node and the node after it both exist
+            fast = fast.next.next #move the fast node forward by 2 nodes
+            slow = slow.next #move the slow node forward by 1 node
+        return slow #return the middle, which is the SECOND middle for an even number of nodes, exactly what the problem asks for
 
-        #fast → True (a node exists)
-        #fast.next → False (no next node exists)
-        #while fast ndoe exists and next node after it exits, keep looping
+        #fast -> True (a node exists)
+        #fast.next -> False (no next node exists)
+        #while the fast node exists and a node after it exists, keep looping
 
+# 1st Solution Logic:
+# Start slow and fast both at head.
+# Each loop, move fast two nodes and slow one node, as long as fast and fast.next both exist.
+# Fast moves twice as fast, so when it reaches the end, slow is halfway, in the middle.
+# Odd length: slow is the exact middle. Even length: slow is the second of the two middle nodes.
+# Tracing 1->2->3->4->5: slow 1, fast 1 -> slow 2, fast 3 -> slow 3, fast 5 -> stop, return 3.
+
+#- Time: O(n)  one pass, fast visits about n nodes.
+#- Space: O(1)  two pointers.
+
+# 1st Solution Follow ups:
+# Q: Why check fast and fast.next, and not only fast.next?
+# A: For an even length fast becomes None, and asking None for .next would crash, so I check fast first.
+#
+# Potential interview follow up- What if I need the FIRST middle for even lengths? And what's the other famous use of fast and slow (cycle detection)?
+# Yes. First middle: stop one step earlier, loop while fast.next and fast.next.next exist. Cycle: if fast ever catches up to slow, there's a loop, and if fast hits the end, there isn't.
+from typing import Optional
 class Solution:
-    def middleNode(self, head: ListNode | None) -> ListNode | None:
-        #fast and slow two pointer technique
-        start = fast = head #set our two pointers to same starting vlaue
-        while fast and fast.next: #while our first pointer to go eexists and the next ndoe also exists loop
-            fast = fast.next.next #move node two nodes forward
-            slow = slow.next #move mode one ndode foward
-        return slow #same middle node as secodn middle ndoe value
-        #fast is moving twice as fast as the slow so when it reachess the end slow pointer reaches the middle
-        #second mdidle node means a linked list of even num of nodes has 2 middle nodes 3 and 4, so it woudl return 4 if it were even
-        #Big O(n) tiem complexity bc its one loop through the structure
+    def firstMiddleNode(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # Time: O(n), Space: O(1)
+        slow = fast = head
+        while fast.next and fast.next.next:  #stop one jump earlier than the original so slow lands on the first middle
+            fast = fast.next.next
+            slow = slow.next
+        return slow
 
+    def hasCycle(self, head: Optional[ListNode]) -> bool:
+        # Time: O(n), Space: O(1)
+        slow = fast = head
+        while fast and fast.next:
+            fast = fast.next.next  #fast moves 2
+            slow = slow.next  #slow moves 1
+            if fast is slow:  #fast lapped slow inside a loop, so there's a cycle
+                return True
+        return False  #fast reached the end, no cycle
 
-#https://leetcode.com/problems/palindrome-number/ 
+#2nd Solution- Count the Nodes, Then Walk
+from typing import Optional
 class Solution:
-    def PalindromeNumber(self, x: int) -> bool:
-        #two pointer, more space-efficent O(1) constant extra space, compares without makign copy or even modifying:
-        #T: O(1), S: O(1)
-        s = str(x)
-        l, r = 0, len(s)-1
-        while l < r :
-            if s[l] != s[r]: #can compare the characters from oppsoite ends without making a copy
+    def middleNode(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # Time: O(n), Space: O(1)
+        n = 0
+        node = head
+        while node:  #pass 1: count the nodes
+            n += 1
+            node = node.next
+        node = head
+        for _ in range(n // 2):  #pass 2: walk n // 2 steps, that lands on the middle (the second middle if n is even)
+            node = node.next
+        return node
+
+# 2nd Solution Logic:
+# Pass 1: count the nodes, n.
+# Pass 2: from head, move n // 2 steps and return that node.
+# n = 5 -> 2 steps -> the 3rd node. n = 6 -> 3 steps -> the 4th node, the second middle.
+
+#- Time: O(n)  two passes, still linear.
+#- Space: O(1)  a counter and a pointer.
+
+# 2nd Solution Follow ups:
+# Q: Why use fast and slow if this also works?
+# A: This needs two passes. Fast and slow finds the middle in one, which matters when the list is long or traversal is expensive.
+
+
+# ======================================================================================================
+#3. Palindrome Number (LC 9)
+# ======================================================================================================
+#https://leetcode.com/problems/palindrome-number/
+
+#1. Restate the problem
+#"So we're given an integer x, and we need to return True if it reads the same forward and backward."
+
+#2. Clarifying questions
+#Can I convert the integer to a string, or do you want it with pure math? (That decides string two pointers vs reversing half the number.)
+#Is the input a 32 bit int, and would reversing the whole number overflow? (Reversing half the number avoids that in Java or C++.)
+#Is O(1) extra space required? (The string versions use O(d) for the digits string, the math version uses O(1).)
+
+#3. Strategy/method, trade offs
+#Convert x to a string and use opposite direction two pointers: compare the first and last characters and move inward, no reversed copy needed.
+#O(d) time and O(d) space for the string, where d is the number of digits. Comparing s == s[::-1] is shorter but builds a second string, so about twice the memory.
+#With no string at all, I can reverse only the second half of the number and compare, see the follow up.
+
+#4. Edge cases
+#Negative numbers -> never a palindrome, the minus sign only exists on one side.
+#0 -> True. Single digit -> True.
+#Ends in 0 like 10 or 120 -> False, a number can't start with 0.
+
+#1st solution- Two Pointers on the String
+class Solution:
+    def isPalindrome(self, x: int) -> bool:
+        # Time: O(d), Space: O(d) for the digits string (d = number of digits)
+        #opposite direction two pointers, compares from both ends without making a reversed copy or modifying anything
+        s = str(x) #str(x) of a negative number starts with '-', which can never match the last digit, so negatives return False on their own
+        l, r = 0, len(s) - 1
+        while l < r:
+            if s[l] != s[r]: #can compare the characters from opposite ends without making a copy
                 return False
             l += 1
             r -= 1
         return True
-    # easy way, but less space efficent S: O(n), T: O(n)
-    # creates new string in memroy takes up uncessary space
+
+# 1st Solution Logic:
+# Turn the number into a string, then use two pointers: l at the first digit, r at the last.
+# If the digits differ, return False. If they match, move both inward.
+# When the pointers meet or cross, everything matched, so return True.
+# Tracing 121: '1' vs '1' match, l=1 and r=1 -> stop -> True. Tracing -121: '-' vs '1' -> False.
+
+#- Time: O(d)  each digit is looked at once.
+#- Space: O(d)  the string from str(x), but no second reversed string.
+
+# 1st Solution Follow ups:
+# Q: Is this really O(1) space?
+# A: No, str(x) itself holds d characters. The two pointers just avoid making a second, reversed copy.
+#
+# Potential interview follow up- Can you solve it without converting the integer to a string?
+# Yes. Reverse only the second half of the digits with % 10 and // 10 until the reversed half is at least as big as what's left, then compare. No overflow, O(1) space.
+class Solution:
+    def isPalindrome(self, x: int) -> bool:
+        # Time: O(log10 x), Space: O(1)
+        if x < 0 or (x % 10 == 0 and x != 0):  #negatives are out, and a number ending in 0 would need to start with 0
+            return False
+        rev = 0  #the reversed second half, built digit by digit
+        while x > rev:  #stop once we've peeled off half the digits
+            rev = rev * 10 + x % 10  #take the last digit of x and push it onto rev
+            x //= 10  #drop that digit from x
+        return x == rev or x == rev // 10  #even digit count: x == rev. Odd digit count: rev has the middle digit extra, so drop it with // 10
+
+#2nd Solution- Compare to the Reversed String
+class Solution:
+    def isPalindrome(self, x: int) -> bool:
+        # Time: O(d), Space: O(d)
+        # easy way, but less space efficient: creates a new string in memory
         s = str(x)
         return s == s[::-1]
 
+# 2nd Solution Logic:
+# Turn the number into a string, reverse it with [::-1], and compare. Equal means palindrome.
+# A negative number never equals its reverse because of the '-'.
 
+#- Time: O(d)  one pass to reverse, one to compare.
+#- Space: O(d)  the string plus its reversed copy.
+
+# 2nd Solution Follow ups:
+# Q: When would you pick this?
+# A: When readability matters more than memory. It's the shortest correct version.
+
+
+# ======================================================================================================
+#4. Squares of a Sorted Array (LC 977)
+# ======================================================================================================
 #https://leetcode.com/problems/squares-of-a-sorted-array/
-#two pointer way OPTIMIZED(AVOIDS REVERSING AT THE END!)-
 
-#Because the sorted input guarantees the largest absolute value is at either end we can then use two pointers to acheivent mroe efficent time complexity: O(n) time.
-#Since the input array is already sorted, the largest absolute value is guaranteed to be at one of the two ends.
-#However, squaring can change their order, so we use two pointers to compare absolute values at both ends and place the largest square first,going inward filling new array from right to left.
-# We're optimizing this way avoiding reversal step from  the other way which is building it largest to smallest then having to reverse it
+#1. Restate the problem
+#"So we're given an integer array sorted in non-decreasing order, and we need to return an array of the squares of each number, also sorted."
 
+#2. Clarifying questions
+#Can I return a new array, or does it have to be done in place? (The two pointer version fills a new array, in place is much harder.)
+#Is O(n) time required, or is O(n log n) with a sort fine? (That decides two pointers vs square then sort.)
+#Could the values be big enough that squaring overflows a 32 bit int? (Python doesn't care, Java would need a long.)
+
+#3. Strategy/method, trade offs
+#Because the input is sorted, the largest absolute value is at one of the two ENDS, but squaring flips negatives, so the order isn't sorted anymore.
+#Opposite direction two pointers: compare abs(nums[l]) and abs(nums[r]), put the bigger square at the BACK of the result, and move that pointer inward.
+#Filling from the back avoids having to reverse at the end. O(n) time, O(n) space for the output.
+#Square then sort is the easy version, O(n log n) time.
+
+#4. Edge cases
+#All negative [-5,-3,-1] -> the squares come out reversed, the two pointers handle it.
+#All non-negative -> the squares are already sorted, r always wins.
+#Single element -> its square. Zeros are fine.
+
+#PSEUDOCODE
+# FUNCTION sortedSquares(nums):
+#     l = 0, r = len(nums) - 1, i = len(nums) - 1                 # i = the slot in the result where the biggest remaining square goes
+#     result = array of len(nums)
+#     WHILE l <= r:                                               # l == r is the last element, it still needs a slot
+#         IF abs(nums[l]) > abs(nums[r]):                         # the left end is bigger in size
+#             result[i] = nums[l] ** 2, l += 1                    # place its square at the back, move l inward
+#         ELSE:
+#             result[i] = nums[r] ** 2, r -= 1                    # the right end is bigger (or equal), place it, move r inward
+#         i -= 1                                                  # that slot is filled, move left
+#     RETURN result
+
+#1st solution- Opposite Direction Two Pointers (fill from the back)
+from typing import List
 class Solution:
-    def sortedSquares(self, nums: list[int]) -> list[int]:
-       #1 way
-        l , r, i = 0, len(nums) -1, len(nums) -1 # tuple unpacking-of items need to match # of variables; CANT USE THE SAME VALUE for two diff variables ever.
-        arr = nums.copy() #copy of array which we will overwrite later right to left, same length
+    def sortedSquares(self, nums: List[int]) -> List[int]:
+        # Time: O(n), Space: O(n) for the output
+        l, r, i = 0, len(nums) - 1, len(nums) - 1 # tuple unpacking- the items need to match the # of variables
+        arr = nums.copy() #copy of the array, same length, which we will overwrite from right to left
         while l <= r:
-            if abs(nums[l]) > abs(nums[r]): #if the left is BIGGER than right we move it up
-                arr[i] = nums[l] **2
+            if abs(nums[l]) > abs(nums[r]): #if the left is BIGGER (in size) than the right we place it at the back
+                arr[i] = nums[l] ** 2
                 l += 1
             else:
-                arr[i]= nums[r] **2 #if the right pointer is SMALLER than right we move it back
+                arr[i] = nums[r] ** 2 #if the right is bigger or equal we place it at the back
                 r -= 1
-            i -= 1 # Move one position left in the arr
+            i -= 1 # Move one position left in arr
         return arr
+        #else instead of another if statement, because it's convention and the two branches are exactly "left bigger" vs "not"
+        #arr = [0] * len(nums) also works: preallocate placeholders so we can fill from right to left
 
+# 1st Solution Logic:
+# The biggest square is at one of the two ENDS (the most negative or the most positive number).
+# Use two pointers: l at the start, r at the end, and i = the last slot of the result.
+# Compare abs(nums[l]) and abs(nums[r]). Put the bigger one's square at slot i, move that pointer inward, and move i left.
+# Loop while l <= r so the last element still gets placed. Everything right of i is already the biggest squares, sorted.
+# Tracing [-4,-1,0,3,10]: 100, then 16, then 9, then 1, then 0 -> [0,1,9,16,100].
 
-#else insteadof another if statement bc its just convention rather than doign two ifs, also cus it checks the udpated values not original ones, and we wanna compare two original values each iteration!
-#arr = [0] * len(nums) #  Preallocate an array filled with 0s as temporary placeholders(to allocate enough space), so we can fill it from right to left
+#- Time: O(n)  every element is placed once.
+#- Space: O(n)  the output array.
 
-#easy way
+# 1st Solution Follow ups:
+# Q: Why fill from the back and not the front?
+# A: The biggest square is easy to find (it's at one of the ends), the smallest isn't. Filling from the back means we never have to reverse.
+#
+# Potential interview follow up- Can you build it from smallest to largest instead?
+# Yes. Find where the negatives end, then use two pointers going OUTWARD from there, always taking the smaller square. It's a merge of two sorted lists.
+from typing import List
 class Solution:
-    def sortedSquares(self, nums: list[int]) -> list[int]:
-        #inuition is iterating through array squaring it, using sort built in function
-       for i in range(len(nums)): #loop through index entire length not including last (0 to len(nums)-1, range ensures its ascending)
-            nums[i] = nums[i] **2 
-            #nums[i] **= 2 #square i: the current element times itself
-       nums.sort()
-       return nums
+    def sortedSquaresOutward(self, nums: List[int]) -> List[int]:
+        # Time: O(n), Space: O(n)
+        r = 0
+        while r < len(nums) and nums[r] < 0:  #r = the first non-negative number
+            r += 1
+        l = r - 1  #l = the last negative number
+        res = []
+        while l >= 0 and r < len(nums):  #two sorted lists of squares: the negatives going left, the non-negatives going right
+            if nums[l] ** 2 < nums[r] ** 2:
+                res.append(nums[l] ** 2)
+                l -= 1
+            else:
+                res.append(nums[r] ** 2)
+                r += 1
+        while l >= 0:  #leftovers from whichever side isn't used up
+            res.append(nums[l] ** 2)
+            l -= 1
+        while r < len(nums):
+            res.append(nums[r] ** 2)
+            r += 1
+        return res
 
-       #arr = sorted(nums) #nums.sort() #return True # Sorts in ascending order, modifying it
-       #return arr
-        #descending-
-        #nums.sort(reverse = True return nums 
-        #new_list =  sorted(nums, reverse = True) return new_list
+#2nd Solution- Square Then Sort
+from typing import List
+class Solution:
+    def sortedSquares(self, nums: List[int]) -> List[int]:
+        # Time: O(n log n), Space: O(1) extra (or O(n) in Python's sort)
+        #intuition is iterating through the array squaring it, then using the built in sort
+        for i in range(len(nums)): #loop through every index
+            nums[i] = nums[i] ** 2 #square the current element
+        nums.sort() #sorts in ascending order, modifying nums in place
+        return nums
+        #sorted(nums) would return a new list instead, nums.sort(reverse=True) sorts descending
 
-       #Two pointer method(more efficent time complexity)- 
-       #Two ways- 1) Building the result from smallest to largest and reversing
-       #2) more optimized version- we fill the result array from the end(largest) to the beginning(progressively smaller inward)
+# 2nd Solution Logic:
+# Square every number. Negatives become positive, so the order is broken.
+# Call sort() to put the squares back in ascending order.
 
+#- Time: O(n log n)  the sort dominates.
+#- Space: O(1)  we overwrite nums, though Python's sort may use O(n) internally.
 
+# 2nd Solution Follow ups:
+# Q: Why bother with two pointers if sorting works?
+# A: It's O(n) instead of O(n log n). The sorted input tells us where the biggest values are, and sorting throws that away.
 
-#LeetCode 151 – Reverse Words in a String
+======================================================================================================
+#5. Reverse Words in a String (LC 151)
+# ======================================================================================================
 #https://www.youtube.com/watch?v=-ggUxN7bFjU
 
+#1. Restate the problem
+#"So we're given a string of words with maybe extra spaces, and we need to return the words in reverse order, joined with a single space between
+# them, with no leading or trailing spaces."
 
-# Logic: Parse out each word, store it in a list, then return the words in reverse order, joined with single spaces.
-# One option(easy) is splitting the string into words, and reversing it afterward using built in reverse method
-# Another easy cop out would be parse out the words, and append it to the end of a list, and reverse at the end
-# My Strategy: Optimization in terms of time complexity: Use a double-ended queue (deque) & instead of appending each word to the end of our que
-# we used appendleft to append to end of our deque, eliminate extra step
+#2. Clarifying questions
+#Is the input a mutable char array or an immutable string? (That decides whether a true O(1) space solution is even possible.)
+#Is it ok to use split(), or do you want me to parse the words by hand? (split makes it a one liner.)
+#Do I need to keep punctuation attached to its word? (A word is anything between spaces, so "end." stays together.)
+
+#3. Strategy/method, trade offs (all are T: O(N)  S: O(N) btw!)
+
+# METHOD 1 — Split + Reverse (Built-in Methods)
+# Easiest approach: Split the string into individual words, reverse the list using the built-in reverse() method, and join the words back together.
+# Trade-off: Requires an additional reversal step.
+
+# METHOD 2 — List + Append + Reverse
+# Another straightforward approach: Parse out each word, append it to the end of a list, and reverse the list at the end.
+# Trade-off: Requires an additional iteration to reverse the list.
+
+# (My Strategy) METHOD 3 — Deque + appendleft() 
+# Optimize the process by using a double-ended queue (deque). Instead of appending each word to the end and reversing afterward, use appendleft() to insert each word at the beginning.
+# This builds the reversed word order immediately, eliminating the extra reversal step.
+
+#4. Edge cases
+#Leading and trailing spaces "  hello world  " -> the result has none.
+#Multiple spaces between words "a   b" -> exactly one space in the result.
+#Single word -> the same word. A string that's only spaces -> empty string.
 
 
-#1st solution- Split join Method:
+# 1ST SOLUTION — SPLIT JOIN METHOD
 
 class Solution:
     def reverseWords(self, s: str) -> str:
         words = s.split()               # Split string into individual words (removes extra spaces)
-        words.reverse()                 # Reverse the order of the words
-        return " ".join(words)           # Join words with single spaces
+        words.reverse()                # Reverse the order of the words
+        return " ".join(words)          # Join words with single spaces
 
-T:O(N) S:O(N)
+# T: O(N) S: O(N)
 
-#2nd solution- String Builder Method
-#Same direction two-pointer approach -to move (left to right) through the string
-PSEUDOCODE
+
+# 2ND SOLUTION — STRING BUILDER METHOD
+# Same direction two-pointer approach -to move (left to right) through the string
+
+# PSEUDOCODE
+
 FUNCTION reverseWords(s):
 
     Create stringbuilder = deque()  # Storing our result, our words in reverse order
-# double-ended que- a strcture that allows you you add/remove elements in constant time to both front/ back 
+    # double-ended que- a strcture that allows you you add/remove elements in constant time to both front/ back 
 
     start = 0 #initialize first pointer: starting index, beginning of word 
     i = 0 #second pointer: counter index, moves rightward to find end of the word
@@ -237,48 +548,99 @@ FUNCTION reverseWords(s):
             Add s[start:i] to LEFT of deque #next, we extract the word from starting index up to excluding index i
             #appendleft() we use to AVOID EXTRA STEP REVERSING AT THE END! bc it store in reverse order 
             #it adds to beginning of the deque: ["world", "hello"]
-            #append() adds to the right (end of the deque): ["world", "hello"]
+            #append() adds to the right (end) of the deque: ["world", "hello"]
             #we must pair it with .reverse() at end which requires O(N) so more time  
         i += 1  #we can skip the space and move forward
 
-    RETURNs our stringbuilder: the words joined with single spaces in between #" ".join(string_builder)
+    RETURN our stringbuilder: the words joined with single spaces in between #" ".join(string_builder)
 
-#TYPED CODE-
+
+# TYPED CODE
+
 class Solution:
     def reverseWords(self, s: str) -> str:
         string_builder = collections.deque() #append to the left in constant time, so input will be in current order, and not need to reverse, saving one iteration
-    #find all words in our string- identify start point continue right till hit white space, everything until that will be our word
-    #in python, string slicing, the end is not inclusive so itll get the entire string there
+        #find all words in our string- identify start point continue right till hit white space, everything until that will be our word
+        #in python, string slicing, the end is not inclusive so itll get the entire string there
         start = 0
         i = 0 #pointer
+
         while i < len(s): #while we havent reached end of string
             if s[i] != " ": #and is not at a space, we can store our start index
                 start = i
 
                 while i < len(s) and s[i] != " ": #parse out entire string; moving pointer forward until hit a space or the end
                     i += 1
-                string_builder.appendleft(s[start: 1]) #extract the word from start up to, but not including, i
-            i += 1  # move to the next character
-        return " ".join(string.builder) #join the words with a single space between them and return the result
-    
-    #T: O(N) left to right thru string no going left to right thru string
-    # S: O(N)  length of words in string, worst case in no white spaces bc we need to store every single word
 
-#Recap (brief) or just read above-
+                string_builder.appendleft(s[start:i]) #extract the word from start up to, but not including, i
+
+            i += 1  # move to the next character
+
+        return " ".join(string_builder) #join the words with a single space between them and return the result
+
+# RECAP (brief) or just read above-
+
 # 1) Traverse the string from left to right and parse out each word.
 # 2) Store each word in a deque using appendleft() to store in reverse order
 # 3) Join the words using join method, empty string seperator, to separate them up w spaces
 # 4) Return the final reversed string
 
-#Difference in split vs dequue approaches
-#split handles the parsing automatically, then reverse list VS deque you manually parse each word, use appendleft() 
-#to build the reversed order immediately.
+# T: O(N) left to right thru string no going left to right thru string
+# S: O(N)  length of words in string, worst case in no white spaces bc we need to store every single word
 
-# Potential interview follow up-Can you solve this problem using less extra space, without a deque?
-Yes. I can convert the string into a array using chars = list(s),  and modify in place which owuld give me O(1) space 
-# which avoids creating a new array, or using a deque(which creates a new container).  I'd usechars.reverse() to 
-#reverse entire string, and then  reverse again each individual word TO restore the Letter Order + clean 
-#up the spacing. 
+
+# DIFFERENCE IN SPLIT VS DEQUE APPROACHES
+
+# split handles the parsing automatically, then reverse list VS deque you manually parse each word, use appendleft() 
+# to build the reversed order immediately.
+
+
+# POTENTIAL INTERVIEW FOLLOW-UP
+# Can you solve this problem using less extra space, without a deque?
+
+# Yes. I can convert the string into a array using chars = list(s), and modify in place which would give me O(1) space 
+# which avoids creating a new array, or using a deque (which creates a new container). I'd use chars.reverse() to 
+# reverse entire string, and then reverse again each individual word TO restore the Letter Order + clean 
+# up the spacing.
+
+
+HERE IS THE METHOD 2 — List + Append + Reverse
+
+class Solution:
+    def reverseWordsInPlace(self, s: str) -> str:
+        # Time: O(n), Space: O(1) extra beyond the char array
+        chars = list(s)  #a mutable copy, so we can edit in place
+        n = len(chars)
+        def reverse(l, r):  #reverse chars[l..r] with opposite direction two pointers
+            while l < r:
+                chars[l], chars[r] = chars[r], chars[l]
+                l += 1
+                r -= 1
+        reverse(0, n - 1)  #step 1: reverse the whole thing, the words are now in the right order but each one is backwards
+        write = 0  #where the next character is written, this also compacts away the extra spaces
+        i = 0
+        while i < n:
+            if chars[i] != " ":  #found the start of a word
+                if write != 0:  #not the first word, so put a single space before it
+                    chars[write] = " "
+                    write += 1
+                start = write  #where this word begins in the output
+                while i < n and chars[i] != " ":  #copy the word over
+                    chars[write] = chars[i]
+                    write += 1
+                    i += 1
+                reverse(start, write - 1)  #step 2: reverse this word back so its letters are in order
+            else:
+                i += 1  #skip a space
+        return "".join(chars[:write])  #everything past write is leftover junk
+
+#2nd solution logic-
+# 1) Traverse the string and parse out each word.
+# 2) Append each word to the end of a list.
+# 3) Reverse the list to put the words in reverse order.
+# 4) Join the words using single spaces and return the final string.
+
+# T: O(N)  S: O(N)
 
 #344 Reverse String 
 
