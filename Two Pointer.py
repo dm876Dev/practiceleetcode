@@ -50,10 +50,11 @@ def fast_slow(head):
 #Can I use built ins like isalnum() and [::-1], or should I write the check by hand? (Decides whether I need the helper function version.)
 
 #3. Strategy/method, trade offs
-#Opposite direction two pointers: l at the start, r at the end. On each side skip anything that isn't a letter or number, then compare the two
-#characters ignoring case, and move both inward. O(n) time, O(1) space.
-#Cleaning the string first with join and comparing it to its reverse is also O(n) time, shorter to write, but it costs O(n) extra space for the copy.
-
+#Pattern: Opposite direction two pointers, moving inward from both ends.
+#Why it fits: A palindrome compares matching characters from the outside in, and skipping non-alphanumeric characters lets the pointers find the next characters that matter.
+#- Alternatives I considered: Clean the string with join(), lowercase it, and compare it with its reverse. This is shorter but creates extra strings.
+#- I'm going with: Opposite direction pointers because they compare in place and can stop at the first mismatch.
+#- Trade off: The pointer logic is a little longer because I need to skip invalid characters and check that l < r. It uses O(1) extra space instead of O(n).
 #4. Edge cases
 #Only punctuation or spaces like " " or ".," -> nothing is left to compare, so it's a palindrome, return True.
 #Digits mixed with letters like "0P" -> '0' and 'p' are different, return False.
@@ -190,10 +191,11 @@ class ListNode:
 #Is the list guaranteed to have no cycle? (A cycle would make the fast pointer loop forever, that's the cycle detection problem.)
 
 #3. Strategy/method, trade offs
-#Fast and slow pointers (same direction): both start at head. Slow moves one node per step, fast moves two. When fast reaches the end,
-#slow has covered half the list, so it's in the middle. O(n) time, O(1) space.
-#Counting the nodes first and then walking n // 2 steps also works, but it's two passes. Putting every node in an array is O(n) space.
-
+#Pattern: Fast and slow pointers on a linked list (fast moves 2 nodes, slow moves 1).
+#Why it fits: The fast pointer travels twice as far, so when it reaches the end, the slow pointer has traveled halfway.
+#- Alternatives I considered: Count all nodes, then walk n // 2 steps (two passes), or store the nodes in an array (O(n) extra space).
+#- I'm going with: Fast and slow pointers because they find the middle in one pass without needing the list length first.
+#- Trade off: The loop condition must check both fast and fast.next so the fast pointer can safely move two nodes.
 #4. Edge cases
 #Single node -> that node.
 #Two nodes -> the second one (the second middle).
@@ -293,10 +295,11 @@ class Solution:
 #Is O(1) extra space required? (The string versions use O(d) for the digits string, the math version uses O(1).)
 
 #3. Strategy/method, trade offs
-#Convert x to a string and use opposite direction two pointers: compare the first and last characters and move inward, no reversed copy needed.
-#O(d) time and O(d) space for the string, where d is the number of digits. Comparing s == s[::-1] is shorter but builds a second string, so about twice the memory.
-#With no string at all, I can reverse only the second half of the number and compare, see the follow up.
-
+#Pattern: Opposite direction two pointers on the number converted to a string.
+#Why it fits: A palindrome has matching digits at opposite ends, so I can compare the first and last digits and move inward.
+#- Alternatives I considered: Compare the string with s[::-1], which is shorter but creates a reversed copy; or reverse half the number with math to use O(1) space.
+#- I'm going with: String + two pointers because it's straightforward and avoids building a second reversed string.
+#- Trade off: Converting x to a string still costs O(d) extra space. The math approach avoids that but needs more careful digit handling.
 #4. Edge cases
 #Negative numbers -> never a palindrome, the minus sign only exists on one side.
 #0 -> True. Single digit -> True.
@@ -376,11 +379,11 @@ class Solution:
 #Could the values be big enough that squaring overflows a 32 bit int? (Python doesn't care, Java would need a long.)
 
 #3. Strategy/method, trade offs
-#Because the input is sorted, the largest absolute value is at one of the two ENDS, but squaring flips negatives, so the order isn't sorted anymore.
-#Opposite direction two pointers: compare abs(nums[l]) and abs(nums[r]), put the bigger square at the BACK of the result, and move that pointer inward.
-#Filling from the back avoids having to reverse at the end. O(n) time, O(n) space for the output.
-#Square then sort is the easy version, O(n log n) time.
-
+#Pattern: Opposite direction two pointers, filling a result array from the back.
+#Why it fits: The input is sorted, so the largest absolute value must be at one of the two ends. Comparing the ends lets me place the largest square next.
+#- Alternatives I considered: Square every number and sort, which is simpler but takes O(n log n) time.
+#- I'm going with: Two pointers because they use the sorted input to produce the answer in O(n) time.
+#- Trade off: I need a separate result array, so the output takes O(n) space. Filling from the back avoids reversing it afterward.
 #4. Edge cases
 #All negative [-5,-3,-1] -> the squares come out reversed, the two pointers handle it.
 #All non-negative -> the squares are already sorted, r always wins.
@@ -495,19 +498,16 @@ class Solution:
 #Do I need to keep punctuation attached to its word? (A word is anything between spaces, so "end." stays together.)
 
 #3. Strategy/method, trade offs (all are T: O(N)  S: O(N) btw!)
-
+#Pattern: Same direction scan through the string, extracting each word; use a structure to build the words in reverse order.
+#Why it fits: The words need to appear in reverse order, so I can either reverse the collected words afterward or add each new word to the front as I scan.
 # METHOD 1 — Split + Reverse (Built-in Methods)
 # Easiest approach: Split the string into individual words, reverse the list using the built-in reverse() method, and join the words back together.
-# Trade-off: Requires an additional reversal step.
-
+# Trade-off: Short and readable, but it uses an additional reversal step.
 # METHOD 2 — List + Append + Reverse
-# Another straightforward approach: Parse out each word, append it to the end of a list, and reverse the list at the end.
-# Trade-off: Requires an additional iteration to reverse the list.
-
-# (My Strategy) METHOD 3 — Deque + appendleft() 
-# Optimize the process by using a double-ended queue (deque). Instead of appending each word to the end and reversing afterward, use appendleft() to insert each word at the beginning.
-# This builds the reversed word order immediately, eliminating the extra reversal step.
-
+# Parse out each word, append it to the end of a list, and reverse the list at the end.
+# Trade-off: Gives me control over parsing, but still needs an additional iteration to reverse the list.
+#- I'm going with: METHOD 3 — Deque + appendleft(). It puts each word at the front as I find it, so the words are already in reverse order when the scan finishes.
+#- Trade off: All three approaches use O(N) space for the words/output. Deque avoids a separate reversal step, but is less familiar than split() and list.reverse().
 #4. Edge cases
 #Leading and trailing spaces "  hello world  " -> the result has none.
 #Multiple spaces between words "a   b" -> exactly one space in the result.
@@ -652,12 +652,12 @@ class Solution:
 #Should I treat letters and numbers the same way, or is there alphanumeric or special character rule i should account for?
 #Im nodifying in place so it must modify the original array right are copies aren't allowed right?
 
-#3 Strategy/method, trade offs
-#I'll use two pointers method: one pointer starts at the beginning of the array and one at the end. I'll swap 
-#the characters at those positions, then them inward until they meet or cross. This reverses the array in-place 
-#with O(1) extra space.
-#Recursion is another option, but it requires O(n) call-stack space, so the iterative approach is more space-efficient.
-
+#3. Strategy/method, trade offs
+#Pattern: Opposite direction two pointers, swapping the characters in place.
+#Why it fits: Reversing means the first and last characters trade places, then the next pair moves inward.
+#- Alternatives I considered: Recursion with a helper that swaps the outer pair and calls itself on the inside.
+#- I'm going with: Iterative two pointers because it modifies the original array directly with O(1) extra space.
+#- Trade off: Recursion is also O(n) time, but uses O(n) call-stack space. The iterative version needs only the two indexes.
 #4. Edge cases
 #I'd also consider a few edge cases(from the examples): odd-length array like hello leaves the middle l character in place, 
 #and an even-length array swaps every pair. also a single character requires no swaps.  So our code needs to accomodate that.
@@ -719,10 +719,11 @@ class Solution:
 #Are there constraints on extra space, or must it be O(1)? Im assuming no copying the array.
 
 #3. Strategy/method, trade offs
-#I'll use two pointers (same direction, slow and fast). Fast scans every element; slow marks where the next
-#non-zero goes. When fast finds a non-zero, swap it into slow's spot and move slow forward. O(n) time, O(1) space.
-#A new list would work too, but costs O(n) extra space.
-
+#Pattern: Same direction two pointers (slow and fast), where slow marks the next position for a non-zero.
+#Why it fits: Fast scans every element, while slow tracks the front section where non-zero values belong. Swapping keeps their original order and moves zeros back.
+#- Alternatives I considered: Build a new list of non-zero values and then add the zeros, but that costs O(n) extra space.
+#- I'm going with: In-place slow and fast pointers because the problem asks me to modify the same array and this uses O(1) extra space.
+#- Trade off: I modify the input array. Some swaps are with the same index, which is harmless but still part of the simple one-pass approach.
 #4. Edge cases
 #All zeros [0,0,0] -> nothing changes. No zeros [1,2,3] -> swaps happen with itself, still fine.
 #Single element -> nothing to do.
@@ -757,10 +758,11 @@ class Solution:
 
 
 #3. Strategy/method, trade offs
-#Two pointers method (slow and fast). Fast scans every element; slow only moves when fast finds a non-val, and we
-#overwrite at slow. Final slow = k. Overwriting is enough since we don't need to keep val. O(n) time, O(1) space.
-
-
+#Pattern: Same direction two pointers (slow and fast), where slow marks the next position for a value to keep.
+#Why it fits: Fast checks every element, and slow only advances when fast finds a value that is not val. This packs the keepers at the front.
+#- Alternatives I considered: Build a separate list of values that are not val, but that uses O(n) extra space.
+#- I'm going with: Overwrite at slow because the problem only checks the first k elements, so I don't need to preserve the values after k.
+#- Trade off: The original array is changed, and the leftover values after k are not meaningful. The scan is O(n) time and O(1) extra space.
 #4. Edge cases
 #Empty array -> return 0. Every element equals val [3,3,3], val = 3 -> return 0, slow never moves.
 #No element equals val [1,2,3], val = 4 -> every element gets copied onto itself, return len(nums).
@@ -801,12 +803,11 @@ class Solution:
 #Since 0 can be a real value too, can I rely on m and n to know where nums1's real data ends, instead of the zeros?
 
 #3. Strategy/method, trade offs
-#Merging from the front would overwrite nums1 values I still need, so I'll fill from the BACK with three pointers:
-#i on nums1's last real element, j on nums2's last, k on nums1's last slot. Place the bigger of the two at k
-#each time and move that pointer (and k) left. O(m + n) time, O(1) space.
-#Another option is to copy nums1's real elements into a new list and merge from the front, but that costs O(m) space.
-#Append nums2 and sort also works, but it's O((m + n) log(m + n)) and ignores that both are already sorted.
-
+#Pattern: Three pointers for merging two sorted arrays in place, filling from the back.
+#Why it fits: The largest remaining value belongs at the last open slot. Filling from the back avoids overwriting nums1 values that I have not merged yet.
+#- Alternatives I considered: Copy nums1's real elements and merge from the front (O(m) extra space), or append nums2 and sort (O((m + n) log(m + n))).
+#- I'm going with: Three pointers i, j, and k from the back because both arrays are already sorted and I can merge in O(m + n) time and O(1) extra space.
+#- Trade off: The pointer boundaries need care, especially when nums1 runs out. I only need to loop while j >= 0 because leftover nums1 values are already in place.
 #4. Edge cases
 #n == 0 (nums2 empty) -> the loop never runs, nums1 is already the answer.
 #m == 0 (nums1 has no real elements) -> i = -1, so the i >= 0 check fails every time and nums2 gets copied in.
@@ -875,10 +876,11 @@ class Solution:
 #Is recursion fine, or do you prefer iterative so there's no call-stack space?
 
 #3. Strategy/method, trade offs
-#Two pointers, one per list, plus a DUMMY node so the head isn't a special case. A tail pointer builds the result:
-#attach the smaller current node and advance that list. When one runs out, attach the rest of the other.
-#O(n + m) time, O(1) space. Recursion works too but uses O(n + m) call-stack.
-
+#Pattern: Two pointers, one for each linked list, plus a dummy node and a tail pointer to build the merged list.
+#Why it fits: Both lists are already sorted, so choosing the smaller current node each time keeps the result sorted.
+#- Alternatives I considered: Recursion, which also works but uses O(n + m) call-stack space.
+#- I'm going with: The iterative dummy + tail approach because it avoids a special case for the first node and reuses the existing nodes.
+#- Trade off: I need to keep track of the dummy and tail pointers, but the merge takes O(n + m) time and O(1) extra space.
 #4. Edge cases
 #Both empty -> return None. One empty -> return the other list. Equal values -> either one first is fine.
 
@@ -941,12 +943,11 @@ class Solution:
 #Can I assume both inputs are valid strings, or should I handle None?
 
 #3. Strategy/method, trade offs
-#Two pointers, i on word1 and j on word2. While both have letters, add word1[i] then word2[j] and move both.
-#Then append the leftover of the longer word with a slice. O(n + m) time and space.
-#I build a list and join at the end, which beats repeated string concatenation (+=) since strings are immutable.
-#Another option is one loop up to max(len) with bounds checks on each word, or itertools.zip_longest,
-#but the two-pointer loop + slice avoids checking the bounds on every step.
-
+#Pattern: Same direction two pointers, one for each string, with a result list.
+#Why it fits: Each step needs one character from word1 followed by one from word2, so the two indexes advance together until one string ends.
+#- Alternatives I considered: One loop up to max(len(word1), len(word2)) with bounds checks, or itertools.zip_longest().
+#- I'm going with: Two pointers + append() + leftover slices because I avoid bounds checks on every iteration and can add the remaining part in one step.
+#- Trade off: The result list and output string use O(n + m) space. I use a list and join() instead of repeated string concatenation because strings are immutable.
 #4. Edge cases
 #Same length "abc", "pqr" -> "apbqcr" (pure alternation, both slices at the end are empty).
 #word1 shorter "ab", "pqrs" -> "apbq" + leftover "rs" -> "apbqrs".
@@ -1015,12 +1016,11 @@ class Solution:
 #Should I trust the input types, or defensively handle None?
 
 #3. Strategy/method, trade offs
-#Sliding window: i marks where a window starts in haystack, and the window is as long as needle.
-#Compare the window to needle at each i. The last valid start is len(haystack) - len(needle), so I stop there.
-#O(n * m) time. It's simple and fast in practice, but slicing makes a temporary copy of size m, so a manual char-by-char compare would be O(1) space.
-#KMP guarantees O(n + m) even on adversarial inputs like "aaaa...ab", but it costs an extra table and much trickier code,
-#so I'd start simple and only upgrade to KMP if the inputs are large or they ask for linear time.
-
+#Pattern: Fixed-size sliding window over haystack, comparing each window with needle.
+#Why it fits: Every possible match must start at an index where needle still fits, so I check each window of length len(needle).
+#- Alternatives I considered: A manual character-by-character comparison avoids making a slice, while KMP guarantees O(n + m) time.
+#- I'm going with: The straightforward window comparison because it is easy to explain and implement for typical input sizes.
+#- Trade off: The worst-case time is O(n * m), and slicing creates a temporary O(m) string. KMP is faster on large or adversarial inputs but needs a prefix table and more complex logic.
 #4. Edge cases
 #needle longer than haystack -> range is empty, return -1.
 #needle == haystack -> match at index 0.
@@ -1084,12 +1084,10 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Sort first, then fix one number with i and use two pointers l and r on the rest of the array.
-#If the sum is below target I need it bigger, so l moves right. If above, r moves left. Track the sum with the
-#smallest distance to target. If the sum equals target exactly, return early since the distance can't be smaller.
-#O(n^2) time. Brute force with three nested loops is O(n^3) but needs no sorting and is the easiest to get right,
-#so it's a fine baseline for small inputs; sorting costs O(n log n) up front and reorders the caller's array,
-#but that's a small price since the two-pointer pass is what drops the time from cubic to quadratic.
-
+#Why it fits: Once the array is sorted, moving l right makes the sum larger and moving r left makes it smaller, so I can adjust the sum without checking every triplet.
+#- Alternatives I considered: Brute force with three nested loops, which is simpler but O(n^3).
+#- I'm going with: Sorting + two pointers because it reduces the search to O(n^2), with the sort costing O(n log n).
+#- Trade off: Sorting reorders the input, and the solution is still quadratic. The pointer movement depends on the array being sorted.
 #4. Edge cases
 #Exactly 3 numbers -> the only possible sum is the answer.
 #Exact match exists -> return the target immediately.
@@ -1200,11 +1198,10 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Sort, then fix one number with i and use two pointers l and r to find pairs that sum to -nums[i].
-#Sorting also puts duplicates next to each other so they're easy to skip: skip a repeated i, and after a
-#match skip repeated values for l. O(n^2) time and O(1) extra space, and the sort is just O(n log n) on top, so it never dominates.
-#A hash set per i also gets O(n^2) time without the pointers, but it needs O(n) extra space and the duplicate handling is messier.
-#Brute force with three loops is O(n^3) and would need a set of tuples to remove repeats, so it's the worst on both time and space.
-
+#Why it fits: Sorting lets the two pointers move based on whether the sum is too small or too large, and puts duplicates next to each other so I can skip them.
+#- Alternatives I considered: A hash set per i gives O(n^2) time but uses O(n) extra space and makes duplicate handling less direct. Three nested loops are O(n^3).
+#- I'm going with: Sorting + two pointers because it gives O(n^2) time and O(1) extra space, apart from the sort.
+#- Trade off: Sorting changes the input order, and I need to skip repeated i and l values carefully to avoid duplicate triplets.
 #4. Edge cases
 #Fewer than 3 elements -> loop never runs, return [].
 #All zeros [0,0,0,0] -> exactly one triplet [0,0,0], not four, so duplicate skipping matters.
@@ -1269,10 +1266,10 @@ class Solution:
 #3. Strategy/method, trade offs
 #Two pointers from both ends. Area = min(height[l], height[r]) * (r - l). Then move the pointer at the SHORTER line inward:
 #the width is shrinking, so the only way to beat the current area is to find a taller shorter-side.
-#Moving the taller line can never help because the shorter line still caps the height. O(n) time, O(1) space.
-#Brute force checking every pair is O(n^2), which is simpler to write and obviously correct, but it's too slow for big inputs
-#and the two pointer version gives the same answer by safely skipping pairs that can't win.
-
+#Why it fits: The shorter line limits the water height. Moving the taller line cannot improve that limit, so I move the shorter side and look for a taller one.
+#- Alternatives I considered: Brute force checking every pair, which is simpler but takes O(n^2) time.
+#- I'm going with: Two pointers because I can safely skip pairs that cannot produce a larger area, giving O(n) time and O(1) extra space.
+#- Trade off: The key reasoning is less obvious than brute force: I need to explain why moving the taller line cannot help.
 #4. Edge cases
 #Two lines only [1,1] -> one container, area 1.
 #All heights equal -> the widest pair wins, so the first area computed is already the max.
@@ -1341,13 +1338,13 @@ class Solution:
 #Should I defensively handle values outside 0, 1, 2, or can I trust the input?
 
 #3. Strategy/method, trade offs
-#Three pointers (Dutch National Flag), one pass. l = where the next 0 goes, r = where the next 2 goes, i = scanner.
+#Pattern: Three pointers (Dutch National Flag), one pass. l = where the next 0 goes, r = where the next 2 goes, i = scanner.
+#Why it fits: There are only three values, so I can grow the 0 section from the left and the 2 section from the right while scanning the unknown middle.
 #If nums[i] is 0, swap with l and move both l and i. If it's 2, swap with r and move only r.
 #If it's 1, just move i. O(n) time, O(1) space.
-#Counting sort (count the 0s, 1s, 2s, then overwrite) is also O(n) time and O(1) space and much easier to get right,
-#but it takes two passes; the Dutch flag does everything in one pass but the pointer rules are easy to mess up,
-#especially not moving i after swapping with r.
-
+#- Alternatives I considered: Counting sort (count the 0s, 1s, 2s, then overwrite) is also O(n) time and O(1) space, and is easier to get right, but it takes two passes.
+#- I'm going with: Dutch National Flag because it sorts in one pass without extra space.
+#- Trade off: The pointer rules are easier to mess up, especially not moving i after swapping with r because the value swapped in has not been checked yet.
 #4. Edge cases
 #Single element -> nothing to do.
 #Already sorted [0,1,2] -> every swap is with itself or skipped, fine.
@@ -1399,12 +1396,11 @@ class Solution:
 #Can I rely on the input being sorted, or should I be defensive if it isn't?
 
 #3. Strategy/method, trade offs
-#Two pointers (slow and fast). Fast scans every element; slow is the next slot for a new unique value.
-#Since the array is sorted, a new value is just one that's different from the last unique value we kept.
-#When fast finds one, copy it to slow and move slow. Final slow = k. O(n) time, O(1) space.
-#Using a set would also work and is shorter, but it costs O(n) space, needs a sort afterward to restore the order,
-#and ignores the fact that the input is already sorted, so two pointers is cheaper on both time and space.
-
+#Pattern: Same direction two pointers (slow and fast) on a sorted array.
+#Why it fits: Since equal values are next to each other, fast only needs to compare each value with the last unique value kept at slow - 1.
+#- Alternatives I considered: Use a set to remove duplicates, then sort the result to restore order. It is shorter but costs O(n) extra space and ignores that the input is already sorted.
+#- I'm going with: Slow and fast pointers because I can overwrite duplicates in place and return slow as the new length.
+#- Trade off: The input array is modified, and only the first k values matter after the function returns.
 #4. Edge cases
 #Empty array -> return 0.
 #Single element -> it's unique, return 1.
@@ -1468,10 +1464,10 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Pattern: Same direction two pointers, read and write (the "compress / rewrite in place" signal), plus counting each group.
-#- Alternatives I considered: building a new list with itertools.groupby and copying it back over chars, O(n) extra space.
-#- I'm going with read / write pointers because read scans each group while write overwrites the front, which is O(n) time and O(1) space.
-#- Trade off: more bookkeeping (writing the digits of the count), and it overwrites the array, and the compressed form is never longer than the original so write never passes read.
-
+#Why it fits: Read scans each run of repeated characters, while write places the compressed character and count at the front. The compressed result cannot be longer than the original.
+#- Alternatives I considered: Building a new list with itertools.groupby and copying it back over chars, which is simpler to reason about but uses O(n) extra space.
+#- I'm going with: Read / write pointers because I can scan and overwrite the array in place in O(n) time and O(1) extra space.
+#- Trade off: There is more bookkeeping because counts of 10 or more must be written one digit at a time, and I need to keep read ahead of write.
 #4. Edge cases
 #Single character ["a"] -> stays ["a"], length 1 (no count for a run of 1).
 #A run of 12 -> written as 'a','1','2'.
