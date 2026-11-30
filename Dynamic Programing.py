@@ -67,10 +67,10 @@ def space_optimized(n):
 #Is deep recursion acceptable here? (Top-down recursion goes n levels deep, which matters for large n.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(i) = F(i). BASE: dp(0) = 0, dp(1) = 1. TRANSITION: dp(i) = dp(i - 1) + dp(i - 2). ANSWER: dp(n).
-#Plain recursion recomputes the same F(i) over and over, O(2^n). Top-down with @cache computes each F(i) once, O(n) time and O(n) space.
-#Bottom-up fills a table in order, same O(n), and no recursion. Since dp(i) only needs the last two values, two variables drop space to O(1).
-
+#Pattern: Dynamic programming with the Fibonacci recurrence (each value depends on the previous two).
+#- Alternatives: Plain recursion repeats the same calculations and takes O(2^n) time.
+#- I'm going with DP because @cache or a bottom-up table computes each state once, giving O(n) time.
+#- Trade off: Top-down uses O(n) cache and recursion space; bottom-up can reduce this to O(1) by keeping only the last two values.
 #4. Edge cases
 #n = 0 -> 0.
 #n = 1 -> 1.
@@ -169,10 +169,10 @@ class Solution:
 #Could prices stream in? (One pass with two variables works online.)
 
 #3. Strategy/method, trade offs
-#STATE: dp[i] = best profit using prices up to day i. BASE: dp[0] = 0. TRANSITION: dp[i] = max(dp[i - 1], prices[i] - cheapest price so far).
-#ANSWER: dp[n - 1]. dp[i] only reads dp[i - 1] and the min price, so two variables are enough: O(n) time, O(1) space.
-#Brute force tries every buy and sell pair, O(n^2). The state machine version (hold / sold) is the one that extends to II, III and k transactions.
-
+#Pattern: One-pass DP / greedy tracking (keep the cheapest earlier price and the best profit so far).
+#- Alternatives: Check every buy-and-sell pair, which takes O(n^2), or use a hold / sold state machine.
+#- I'm going with the one-pass approach because each price only needs to be compared with the cheapest price seen before it.
+#- Trade off: O(n) time and O(1) space, but this simple version handles only one transaction; the state machine extends to multiple transactions.
 #4. Edge cases
 #Prices only fall -> best stays 0.
 #Single price -> 0.
@@ -254,10 +254,10 @@ class Solution:
 #Could prices stream in? (Both solutions work online, they only look at yesterday's state.)
 
 #3. Strategy/method, trade offs
-#STATE: hold = best money while holding a share, cash = best money while holding nothing. BASE: hold = -prices[0], cash = 0.
-#TRANSITION: hold = max(hold, cash - price), cash = max(cash, hold + price). ANSWER: cash. O(n) time, O(1) space.
-#Greedy shortcut: every rise from one day to the next is profit we can capture, so add up all the rises. Same answer, shorter code.
-
+#Pattern: State machine DP (track the best result while holding a share and while holding cash).
+#- Alternatives: Check every possible sequence of transactions, or use the greedy approach of adding every daily price increase.
+#- I'm going with the state machine because it clearly tracks whether I own a share and can be adapted for fees, cooldowns, or transaction limits.
+#- Trade off: O(n) time and O(1) space, but it uses more state than the shorter greedy solution.
 #4. Edge cases
 #Prices only fall -> 0.
 #Single price -> 0.
@@ -347,10 +347,10 @@ class Solution:
 #Will values get big enough to overflow? (They grow like binomial coefficients, Java would need long.)
 
 #3. Strategy/method, trade offs
-#STATE: dp[r][c] = number in row r, column c. BASE: the first and last number of every row is 1.
-#TRANSITION: dp[r][c] = dp[r - 1][c - 1] + dp[r - 1][c]. ANSWER: all the rows. Build row by row from the previous row.
-#O(numRows^2) time and space, which is just the size of the output. Top-down with a cached cell function works too but just hides the same table.
-
+#Pattern: Bottom-up DP (build each row from the previous row).
+#- Alternatives: Recursively calculate each cell with memoization, or use the binomial coefficient formula for a single row.
+#- I'm going with bottom-up because each middle value depends only on the two values directly above it.
+#- Trade off: O(numRows^2) time and space, which matches the size of the triangle we must return.
 #4. Edge cases
 #numRows = 1 -> [[1]].
 #numRows = 2 -> [[1],[1,1]], no middle values to compute.
@@ -443,10 +443,10 @@ class Solution:
 #Could the count get big enough to need a modulo? (Python is fine, Java would overflow.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(i) = number of ways to reach step i. BASE: dp(0) = 1 (one way to stand at the start) and dp(1) = 1.
-#TRANSITION: dp(i) = dp(i - 1) + dp(i - 2), because the last move was either a 1-step or a 2-step. ANSWER: dp(n).
-#It's the Fibonacci recurrence with different base cases. O(n) time, and O(1) space once we keep only the last two values.
-
+#Pattern: One-dimensional DP with the Fibonacci recurrence (count ways to reach each step from the previous one or two).
+#- Alternatives: Plain recursion repeats subproblems, taking O(2^n), or use a memoized or bottom-up DP table.
+#- I'm going with the space-optimized version because each state only needs the previous two values.
+#- Trade off: O(n) time and O(1) space, but it only works because the transition uses the last two states.
 #4. Edge cases
 #n = 1 -> 1.
 #n = 2 -> 2 (1+1 or 2).
@@ -550,10 +550,10 @@ class Solution:
 #Do the houses arrive one at a time? (Two variables work online.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(i) = max money from houses 0..i. BASE: nothing before house 0, so dp(-1) = 0.
-#TRANSITION: dp(i) = max(dp(i - 1), dp(i - 2) + nums[i]): skip house i, or rob it and add the best from two houses back. ANSWER: dp(n - 1).
-#O(n) time. Top-down and bottom-up use O(n) space, but dp(i) only reads two values, so O(1) space is possible.
-
+#Pattern: One-dimensional DP (at each house, choose between skipping it and robbing it).
+#- Alternatives: Try every valid combination of houses, or use top-down memoization / a bottom-up table.
+#- I'm going with the space-optimized version because each state only depends on the previous two houses.
+#- Trade off: O(n) time and O(1) space, but the two-variable approach relies on this limited dependency.
 #4. Edge cases
 #Single house -> rob it.
 #Two houses -> the larger of the two.
@@ -670,11 +670,10 @@ class Solution:
 #Would you like to see the divide and conquer version too? (It's O(n log n), and it's the usual follow up.)
 
 #3. Strategy/method, trade offs
-#STATE: dp[i] = best sum of a subarray that ENDS at index i. BASE: dp[0] = nums[0].
-#TRANSITION: dp[i] = max(nums[i], dp[i - 1] + nums[i]): start fresh at i, or extend the best subarray ending at i - 1. ANSWER: max over all dp[i].
-#O(n) time. The table needs only dp[i - 1], so one variable gives Kadane's O(1) space. Brute force tries every start and end, O(n^2).
-#Top-down is awkward here because the answer is the max over every i, and recursion depth reaches n.
-
+#Pattern: Kadane's algorithm (DP that tracks the best subarray ending at the current index).
+#- Alternatives: Check every start and end pair, which takes O(n^2), or use divide and conquer in O(n log n).
+#- I'm going with Kadane's because each position only needs the best sum ending at the previous position.
+#- Trade off: O(n) time and O(1) space, but it returns the maximum sum only; tracking the subarray's indices needs extra variables.
 #4. Edge cases
 #All negatives -> the answer is the largest single element, which is why dp[i] can restart at nums[i] and why we can't start the best at 0.
 #Single element -> that element.
@@ -786,11 +785,10 @@ class Solution:
 #Is memory tight? (The table is O(m * n), but it only reads the previous row, so two rows are enough.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(i, j) = min deletions to make word1[i:] and word2[j:] equal. BASE: if one string is used up, delete everything left in the other.
-#TRANSITION: if the characters match, no deletion needed, dp(i + 1, j + 1). Otherwise delete one of them: 1 + min(dp(i + 1, j), dp(i, j + 1)). ANSWER: dp(0, 0).
-#Same thing via LCS: whatever we keep must be a common subsequence, and keeping the LONGEST one means the fewest deletions, so answer = m + n - 2 * LCS.
-#O(m * n) time and space. Brute force over every subsequence is exponential.
-
+#Pattern: Two-string DP (compare the current characters and decide whether to keep both or delete one).
+#- Alternatives: Enumerate possible deletions / subsequences, which is exponential, or calculate the longest common subsequence.
+#- I'm going with DP because each pair of string positions defines one subproblem, giving O(m * n) time.
+#- Trade off: O(m * n) space for the table or cache; a bottom-up version can use O(min(m, n)) space with two rows.
 #4. Edge cases
 #One string empty -> delete every character of the other.
 #Identical strings -> 0.
@@ -896,10 +894,10 @@ class Solution:
 #Should I reuse the linear House Robber solution, or write the circular logic from scratch? (Reusing it keeps it to one helper and two calls.)
 
 #3. Strategy/method, trade offs
-#In a circle the first and last houses are adjacent, so we can never rob both. That means every valid plan skips house 0 or skips the last house.
-#So run the normal House Robber twice, once on houses 1..n-1 and once on 0..n-2, and take the bigger. O(n) time, O(1) extra space.
-#STATE, BASE and TRANSITION are exactly House Robber's, only the range of houses changes.
-
+#Pattern: Reduce circular House Robber to two linear DP runs (skip the first house or skip the last).
+#- Alternatives: Track the circular constraint directly with extra DP states, or try every valid combination.
+#- I'm going with two linear runs because every valid plan must leave at least one of the two endpoints unrobbed.
+#- Trade off: O(n) time; slicing uses O(n) extra space, while passing index ranges keeps the extra space at O(1).
 #4. Edge cases
 #Single house -> rob it. (Both ranges would be empty otherwise, so it needs its own case.)
 #Two houses -> the larger one, neighbors in the circle.
@@ -1003,10 +1001,10 @@ class Solution:
 #Is memory tight? (One row of the table is enough, see the 3rd solution.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(r, c) = number of ways to reach cell (r, c). BASE: the first row and first column can only be reached one way (straight along the edge).
-#TRANSITION: dp(r, c) = dp(r - 1, c) + dp(r, c - 1), arrive from above or from the left. ANSWER: dp(m - 1, n - 1).
-#O(m * n) time. Space O(m * n) for the table or the cache, or O(n) keeping only one row. There is also a closed form: C(m + n - 2, m - 1).
-
+#Pattern: Grid DP (each cell's path count comes from the cell above and the cell to the left).
+#- Alternatives: Enumerate every possible path, or use the binomial coefficient formula.
+#- I'm going with DP because each cell reuses the counts from its two neighboring cells, giving O(m * n) time.
+#- Trade off: O(m * n) space for a full table, or O(n) space when keeping only one row.
 #4. Edge cases
 #Single row or single column -> exactly 1 path.
 #1 x 1 grid -> 1 path (already there).
@@ -1113,10 +1111,10 @@ class Solution:
 #Might a follow up allow moving in four directions? (Then DP no longer works in order and it becomes Dijkstra.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(r, c) = min sum of a path from the start to cell (r, c). BASE: dp(0, 0) = grid[0][0], the first row and column have only one way in.
-#TRANSITION: dp(r, c) = grid[r][c] + min(dp(r - 1, c), dp(r, c - 1)): come from the cheaper of above or left. ANSWER: dp(m - 1, n - 1).
-#O(m * n) time, and O(n) space with one row. Brute force enumerates every path, exponential.
-
+#Pattern: Grid DP for minimum path sum (add the current cell to the cheaper path from above or left).
+#- Alternatives: Enumerate every path, which grows exponentially, or use a full 2D DP table.
+#- I'm going with DP because each cell only needs the minimum sums from the two cells that can lead into it.
+#- Trade off: O(m * n) time; a one-row implementation reduces space from O(m * n) to O(n).
 #4. Edge cases
 #Single cell -> grid[0][0].
 #Single row or column -> just the sum of the line.
@@ -1219,11 +1217,10 @@ class Solution:
 #Is memory tight? (Greedy is O(1), the memo and table versions are O(n).)
 
 #3. Strategy/method, trade offs
-#STATE: dp(i) = can we reach the last index starting from index i. BASE: from the last index we're already there, True.
-#TRANSITION: dp(i) = True if some jump from i lands on an index j where dp(j) is True. ANSWER: dp(0). That's O(n^2) time.
-#The expected answer is greedy: keep the furthest index reachable so far, and if we ever stand on an index beyond it, we're stuck. O(n) time, O(1) space.
-#The DP versions show the thinking, the greedy is where I'd land.
-
+#Pattern: Greedy reachability (track the furthest index reachable so far).
+#- Alternatives: DP checks whether each index can reach the end, taking O(n^2) time; recursion explores jump choices.
+#- I'm going with greedy because if I reach an index beyond the furthest reachable position, I know I cannot continue.
+#- Trade off: O(n) time and O(1) space, but this works because reaching farther is always at least as useful as reaching less far.
 #4. Edge cases
 #Single element -> True, we're already at the end.
 #A zero in the middle -> only a problem if nothing before it can jump past it.
@@ -1345,11 +1342,10 @@ class Solution:
 #Might a follow up have more than two players? (Then the state has to track every player's score and the DP gets much harder.)
 
 #3. Strategy/method, trade offs
-#STATE: dp(l, r) = the best score DIFFERENCE (me minus opponent) the player to move can get from nums[l..r]. BASE: one number left, dp(l, l) = nums[l].
-#TRANSITION: take the left number and then the opponent plays optimally on the rest: nums[l] - dp(l + 1, r). Or take the right: nums[r] - dp(l, r - 1). Take the max.
-#ANSWER: player 1 wins if dp(0, n - 1) >= 0. O(n^2) time and space. Brute force minimax is O(2^n).
-#Using "difference" instead of two separate scores is the trick that makes it a one value DP.
-
+#Pattern: Interval DP / minimax (track the best score difference the current player can achieve from nums[l..r]).
+#- Alternatives: Explore every sequence of left and right picks, which takes O(2^n), or store separate scores for both players.
+#- I'm going with score-difference DP because each move can be expressed as the value taken minus the opponent's best difference afterward.
+#- Trade off: O(n^2) time and space, but the single score-difference state avoids tracking both players' scores separately.
 #4. Edge cases
 #Single number -> player 1 takes it, wins (difference is positive).
 #Even number of numbers -> see the follow up, player 1 can't lose in the related Stone Game.
