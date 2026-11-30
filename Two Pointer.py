@@ -1452,4 +1452,99 @@ class Solution:
 #- Time: O(n log n)  building the set is O(n), sorting the unique values is O(n log n).
 #- Space: O(n)  the set and the sorted list hold up to n values.
 
-forgotString Compression (LC 443)
+
+# ======================================================================================================
+#17. String Compression (LC 443)
+# ======================================================================================================
+
+#1. Restate the problem
+#"So we're given an array of characters, and we need to compress it in place by replacing each run of repeated characters with the character followed by the run length
+# (only if the run is longer than 1), and return the new length of the array."
+
+#2. Clarifying questions
+#How should a run length of 10 or more be written? (As separate characters, so 12 becomes '1','2'.)
+#Does anything past the returned length matter? (No, only the first k characters are checked.)
+#Can I use extra space for a helper list? (If yes, build the answer and copy it back, if not it has to be in place.)
+
+#3. Strategy/method, trade offs
+#Pattern: Same direction two pointers, read and write (the "compress / rewrite in place" signal), plus counting each group.
+#- Alternatives I considered: building a new list with itertools.groupby and copying it back over chars, O(n) extra space.
+#- I'm going with read / write pointers because read scans each group while write overwrites the front, which is O(n) time and O(1) space.
+#- Trade off: more bookkeeping (writing the digits of the count), and it overwrites the array, and the compressed form is never longer than the original so write never passes read.
+
+#4. Edge cases
+#Single character ["a"] -> stays ["a"], length 1 (no count for a run of 1).
+#A run of 12 -> written as 'a','1','2'.
+#All different characters -> unchanged.
+
+#PSEUDOCODE
+# FUNCTION compress(chars):
+#     write = 0, read = 0
+#     WHILE read < len(chars):
+#         ch = chars[read], start = read
+#         WHILE read < len(chars) AND chars[read] == ch: read += 1      # read moves to the end of this run
+#         count = read - start                                           # length of the run
+#         chars[write] = ch, write += 1                                  # write the character
+#         IF count > 1: write each digit of count into chars, moving write # runs of 1 get no number
+#     RETURN write                                                       # the new length
+
+#1st solution- Read / Write Pointers
+from typing import List
+class Solution:
+    def compress(self, chars: List[str]) -> int:
+        # Time: O(n), Space: O(1)
+        write = read = 0  #read scans the original, write marks where the next compressed character goes
+        while read < len(chars):
+            ch, start = chars[read], read  #the run starts here
+            while read < len(chars) and chars[read] == ch:  #move read to the end of the run
+                read += 1
+            count = read - start  #length of the run
+            chars[write] = ch  #write the character
+            write += 1
+            if count > 1:  #a run of 1 gets no number
+                for digit in str(count):  #a count like 12 is written as '1','2'
+                    chars[write] = digit
+                    write += 1
+        return write  #the new length
+
+# 1st Solution Logic:
+# Use two pointers: read walks through the original array, write marks the next slot for the compressed output.
+# At each run: remember the character, then move read until the character changes. The run's length is read - start.
+# Write the character at write. If the run is longer than 1, write each digit of the count after it.
+# Repeat until read reaches the end. write is then the new length.
+# Tracing ["a","a","b","b","c","c","c"]: run a x2 -> a,2. run b x2 -> b,2. run c x3 -> c,3 -> ["a","2","b","2","c","3"], return 6.
+
+#- Time: O(n)  read visits each element once.
+#- Space: O(1)  two pointers, written in place.
+
+# 1st Solution Follow ups:
+# Q: Why can write never overtake read?
+# A: A run of length L becomes at most 1 + len(str(L)) characters, which is never more than L, so we never overwrite characters we haven't read.
+
+#2nd Solution- Build a List with groupby, Copy Back
+from itertools import groupby
+from typing import List
+class Solution:
+    def compress(self, chars: List[str]) -> int:
+        # Time: O(n), Space: O(n)
+        out = []
+        for ch, group in groupby(chars):  #groupby yields each run of equal characters
+            count = len(list(group))
+            out.append(ch)
+            if count > 1:
+                out.extend(str(count))  #extend with a string adds each digit as its own character
+        chars[:len(out)] = out  #overwrite the front of chars with the compressed result
+        return len(out)
+
+# 2nd Solution Logic:
+# groupby splits the array into runs of equal characters.
+# For each run, append the character, and if the run is longer than 1, append the digits of its length.
+# Copy that result over the front of chars and return its length.
+
+#- Time: O(n)  one pass.
+#- Space: O(n)  the helper list.
+
+# 2nd Solution Follow ups:
+# Q: Why is this not the answer they want?
+# A: The problem asks for O(1) extra space, this one builds a second list.
+
