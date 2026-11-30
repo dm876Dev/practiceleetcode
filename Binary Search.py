@@ -49,10 +49,11 @@
 #Could the numbers be large enough that (left + right) overflows a 32-bit int in a language like Java or C++? (Python won't overflow, but I'd write left + (right - left) // 2 there.)
 
 #3. Strategy/method, trade offs
-#The array is sorted, so "is nums[i] >= target?" looks like [False, False, True, True] as i goes left to right. That's a monotonic condition,
-#so I use the First True template: the first index where nums[i] >= target is either the target's own index or exactly where it should be inserted.
-#If no value is >= target, the target is bigger than everything and goes at the end, index len(nums).
-#O(log n) time, O(1) space. Linear scan is O(n) and the easiest to get right, so it's a fine baseline, but binary search drops it to logarithmic.
+#Pattern: First True binary search (find the first index where nums[i] >= target).
+#Why it fits: The sorted array creates a monotonic condition, so I can find the insertion position by eliminating half the search space each time.
+#- Alternatives: Classic binary search or linear scan, which is O(n).
+#- I'm going with First True because it directly finds the correct insertion position in O(log n).
+#- Trade off: Requires a sorted array and random access. O(1) extra space.
 
 #4. Edge cases
 #Target smaller than every element -> answer is 0.
@@ -187,9 +188,11 @@ class Solution:
 #Is the array's size known? (If it's unbounded or hidden behind a reader, I first have to find an upper bound by doubling.)
 
 #3. Strategy/method, trade offs
-#This is my classic template: compare the middle element with the target, and throw away the half that can't contain it.
-#If the middle is smaller than the target the answer is to the right, if it's bigger the answer is to the left, and if it's equal I'm done.
-#O(log n) time, O(1) space. Linear scan is O(n), fine for tiny arrays, but binary search is the whole point of the array being sorted.
+#Pattern: Classic binary search (compare the middle element with the target and eliminate half the search space).
+#Why it fits: The array is sorted, so each comparison tells me which half I can eliminate.
+#- Alternatives: Linear scan, O(n), or a hash set, which requires O(n) extra space.
+#- I'm going with binary search because it gives O(log n) search time without extra memory.
+#- Trade off: Requires sorted data and random access. It returns any matching index, not necessarily the first if duplicates exist.
 
 #4. Edge cases
 #Target not in the array -> loop ends with left > right, return -1.
@@ -354,11 +357,11 @@ class Solution:
 #Is it okay that I never modify the piles array, and just read it to compute hours? (Yes, binary search here is over the speeds, not over the array.)
 
 #3. Strategy/method, trade offs
-#This is binary search on the ANSWER. The speed k is the thing I search, and the condition "can Koko finish in h hours at speed k?" is monotonic:
-#if she can finish at speed k, she can also finish at any faster speed, so it looks like [False, False, True, True] as k grows.
-#So I use the First True template over speeds from 1 to max(piles). Max(piles) is enough because at that speed every pile takes exactly one hour.
-#For a speed, the hours for one pile is ceil(pile / speed), which I compute with integer math as (pile + speed - 1) // speed.
-#O(n log m) time where m = max(piles), O(1) space. Trying every speed from 1 up is O(n * m), which is the easiest to get right but too slow for big piles.
+#Pattern: Binary search on the answer + First True (find the minimum feasible eating speed).
+#Why it fits: Once an eating speed works, every faster speed also works, creating a monotonic condition.
+#- Alternatives: Try every speed from 1 to max(piles), which takes O(n * m), where m = max(piles).
+#- I'm going with binary search because feasibility is monotonic, giving O(n log m).
+#- Trade off: Requires a monotonic feasibility condition and an O(n) check for each candidate speed.
 
 #4. Edge cases
 #h equals the number of piles -> she needs one hour per pile, so the answer is max(piles).
@@ -534,11 +537,11 @@ class Solution:
 #Does the array support O(1) random access? (Everything here depends on jumping straight to the middle.)
 
 #3. Strategy/method, trade offs
-#After a rotation the array is two sorted pieces glued together. The key observation is that when I cut at mid, AT LEAST ONE HALF is still fully sorted.
-#So I check which half is sorted (compare nums[left] with nums[mid]), then ask whether the target lies inside that sorted half's range.
-#If it does I search that half, otherwise I search the other half. It's my classic template with a smarter way to decide which side to throw away.
-#O(log n) time, O(1) space. The alternative is to find the pivot first (min of a rotated array) and then do a normal binary search, that's two passes but each one is simpler.
-#Linear scan is O(n), the baseline.
+#Pattern: Modified binary search (identify the sorted half and check whether the target falls within its range).
+#Why it fits: At least one half is always sorted, so I can use its range to eliminate half the search space.
+#- Alternatives: Linear scan, O(n), or find the rotation pivot first and then run a separate binary search.
+#- I'm going with the one-pass approach because it searches in O(log n).
+#- Trade off: More conditional logic than classic binary search, and this approach assumes distinct values.
 
 #4. Edge cases
 #Array not rotated at all -> the left half is always sorted, it behaves like a normal binary search.
@@ -704,10 +707,11 @@ class Solution:
 #Do I only need the value, or would the index also be useful? (They're related, so I can return either.)
 
 #3. Strategy/method, trade offs
-#Without the single element, every pair would start on an EVEN index (0, 2, 4 ...). The single element shifts every pair AFTER it so they start on odd indexes.
-#So I look at pairs: for a pair starting at index 2*p, if nums[2p] == nums[2p + 1] the pair is still aligned, so the single element is to the right. If they differ, the single element is at 2p or earlier.
-#That "pair is broken" condition is monotonic over pair indices, [False, False, True, True], so I use First True on the pair index.
-#O(log n) time, O(1) space. XORing every element is O(n) time, O(1) space, the easiest to get right but it ignores that the array is sorted.
+#Pattern: First True binary search on pair indexes (find the first broken pair).
+#Why it fits: The single element shifts the pairing pattern, creating a condition I can use to eliminate half the search space.
+#- Alternatives: XOR every element, which takes O(n) time, or use a hash map, which requires O(n) extra space.
+#- I'm going with binary search because it finds the single element in O(log n).
+#- Trade off: Relies on sorted, adjacent pairs and exactly one unpaired element.
 
 #4. Edge cases
 #Single element array -> that element is the answer.
@@ -843,9 +847,11 @@ class Solution:
 #Will I be asked this for many numbers? (Then precomputing the perfect squares up to the maximum once and using a set could be faster.)
 
 #3. Strategy/method, trade offs
-#Binary search on the answer. If num is a perfect square, its root is somewhere between 1 and num. I use the classic template over candidate roots: square the middle,
-#if it equals num I found a root, if it's too small the root is bigger so move right, if it's too big move left.
-#O(log n) time, O(1) space. Trying every root from 1 upward is O(sqrt n) and simple, and Newton's method gets there even faster.
+#Pattern: Binary search on the answer (search for an integer root whose square equals num).
+#Why it fits: As the candidate root increases, its square also increases, so I can eliminate half the possible roots each time.
+#- Alternatives: Try every possible root, O(sqrt(n)), or use Newton's method to approximate the square root.
+#- I'm going with binary search because it gives O(log n) time.
+#- Trade off: Requires integer comparisons and multiple iterations; Newton's method typically converges faster in practice.
 
 #4. Edge cases
 #num = 1 -> root is 1, so True.
@@ -972,10 +978,11 @@ class Solution:
 #Is random access cheap? (Both searches jump straight to the middle.)
 
 #3. Strategy/method, trade offs
-#Two First True searches. The first one finds the first index where nums[i] >= target, that's the leftmost position of the target, if the target exists.
-#The second one finds the first index where nums[i] > target, and the last occurrence sits right before it.
-#So the whole answer is two runs of the same template with two different conditions.
-#O(log n) time, O(1) space. A single binary search followed by walking outwards is easy, but it's O(n) when the whole array is the target.
+#Pattern: First True binary search twice (find the first index >= target and the first index > target).
+#Why it fits: The sorted array lets me independently find the target's left and right boundaries.
+#- Alternatives: Find any occurrence with binary search and expand outward, which can take O(n) in the worst case.
+#- I'm going with two boundary searches because each finds one edge in O(log n), keeping the overall time O(log n).
+#- Trade off: Requires two binary search passes instead of one, but still uses O(1) extra space.
 
 #4. Edge cases
 #Target not in the array -> the first value >= target isn't the target (or there isn't one), return [-1, -1].
