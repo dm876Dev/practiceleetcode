@@ -559,3 +559,244 @@ class Solution:
 #    - Pop the front node and its running weight from the queue.
 #    - Check: If this node is your target, you're done—return the product!
 #    - For each unvisited neighbor, push (neighbor, weight * edge_weight) into the queue and mark it as visited so intermediate variables cancel out along the path.
+
+
+# ======================================================================================================
+#18. Accounts Merge (LC 721) - DFS + Graph
+# ======================================================================================================
+
+#1. Restate the problem
+#"So we're given a list of accounts, each one a name followed by emails, and two accounts belong to the same person if they share any email.
+# We need to merge them, and return each merged account as the name followed by its emails in sorted order."
+
+#2. Clarifying questions
+#Could the input be large enough for recursive DFS to hit the recursion limit? (A long chain of linked accounts makes recursion deep, so I'd use an explicit stack or union find.)
+#Will accounts keep arriving over time? (Union Find handles new accounts without rebuilding the graph.)
+#Does the order of the merged accounts matter? (Any order is fine, only the emails inside each have to be sorted.)
+
+#3. Strategy/method, trade offs
+#Pattern: Graph connected components with DFS (emails are nodes, emails in the same account are connected), the "merge things that share an element" signal.
+#- Alternatives I considered: Union Find over the emails. Repeatedly merging account sets that overlap, O(n^2).
+#- I'm going with the email graph + DFS because linking every email of an account to its first email builds the graph in O(total emails), and each connected component is one person.
+#- Trade off: O(E) space for the graph, and I use an explicit stack instead of recursion to avoid deep call stacks. Union Find has the same complexity and works better for streams.
+
+#4. Edge cases
+#Same name but no shared email -> stays as separate accounts, you can never merge by name alone.
+#Accounts linked through a chain (A shares with B, B shares with C) -> all three merge into one.
+#An account with a single email -> its own component.
+
+#PSEUDOCODE
+# FUNCTION accountsMerge(accounts):
+#     graph = map of email -> set of connected emails, email_name = map of email -> owner's name
+#     FOR each account:
+#         first = account's first email
+#         FOR each email in the account:
+#             connect email and first in graph                      # emails in one account all connect through the first one
+#             email_name[email] = account's name
+#     seen = empty set, result = []
+#     FOR each email in email_name:
+#         IF email not in seen:                                     # a new component, start a DFS here
+#             DFS from email, collecting every reachable email into comp, marking them seen
+#             result.append([name of email] + sorted(comp))         # name first, then the emails sorted
+#     RETURN result
+
+#1st solution- Build an Email Graph, then DFS
+from collections import defaultdict
+from typing import List
+class Solution:
+    def accountsMerge(self, accounts: List[List[str]]) -> List[List[str]]:
+        # Time: O(E log E) for sorting, Space: O(E) where E = total emails
+        graph = defaultdict(set)  #email -> the emails connected to it
+        email_name = {}  #email -> its owner's name
+        for acc in accounts:
+            name, first = acc[0], acc[1]
+            for email in acc[1:]:
+                graph[first].add(email)  #connect every email of this account to the account's first email
+                graph[email].add(first)
+                email_name[email] = name
+        seen = set()
+        res = []
+        for email in email_name:
+            if email in seen:  #already part of a component we collected
+                continue
+            stack, comp = [email], []  #iterative DFS, collects every email connected to this one
+            seen.add(email)
+            while stack:
+                node = stack.pop()
+                comp.append(node)
+                for nb in graph[node]:
+                    if nb not in seen:
+                        seen.add(nb)
+                        stack.append(nb)
+            res.append([email_name[email]] + sorted(comp))  #name first, then the sorted emails
+        return res
+
+# 1st Solution Logic:
+# Treat every email as a node. For each account, connect all its emails to the account's first email, so emails in one account are in the same component.
+# Remember which name goes with each email.
+# Go through the emails. Whenever we reach one we haven't seen, start a DFS from it with a stack and collect every email we can reach. That's one person.
+# Output the name followed by the sorted emails of that component.
+# Tracing [["John","a","b"],["John","b","c"],["Mary","d"]]: a-b and b-c link a, b, c into one component, d is alone -> [["John","a","b","c"],["Mary","d"]].
+
+#- Time: O(E log E)  building and walking the graph is linear, the sorting dominates.
+#- Space: O(E)  the graph and the seen set.
+
+# 1st Solution Follow ups:
+# Q: Why can't I just merge accounts with the same name?
+# A: Different people can share a name. Only a shared email proves two accounts are the same person.
+#
+# Potential interview follow up- What if new accounts keep arriving and I have to keep the merged result up to date?
+# Yes. Use Union Find: each new email is unioned with the account's first email, so merging is nearly O(1) per email and I never rebuild the graph. That's the 2nd solution.
+
+#2nd Solution- Union Find
+from collections import defaultdict
+from typing import List
+class Solution:
+    def accountsMerge(self, accounts: List[List[str]]) -> List[List[str]]:
+        # Time: O(E log E), Space: O(E)
+        parent = {}  #email -> its parent in the union find forest
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]  #path compression: skip a level so later finds are faster
+                x = parent[x]
+            return x
+        def union(a, b):
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[rb] = ra  #attach one root under the other
+        email_name = {}
+        for acc in accounts:
+            name = acc[0]
+            for email in acc[1:]:
+                if email not in parent:
+                    parent[email] = email  #a new email starts as its own group
+                email_name[email] = name
+                union(acc[1], email)  #every email of the account joins the first email's group
+        groups = defaultdict(list)
+        for email in parent:
+            groups[find(email)].append(email)  #group emails by their root
+        return [[email_name[root]] + sorted(emails) for root, emails in groups.items()]
+
+# 2nd Solution Logic:
+# Give every email its own group, then for each account union every email with the account's first email.
+# find(x) returns the root of x's group, and path compression keeps the trees flat.
+# After processing all accounts, group the emails by their root. Each group is one person.
+# Output the name of the group followed by its sorted emails.
+
+#- Time: O(E log E)  unions and finds are almost constant, the sorting dominates.
+#- Space: O(E)  the parent map and the groups.
+
+# 2nd Solution Follow ups:
+# Q: Why is Union Find better when accounts arrive over time?
+# A: Adding an account is just a few unions. With the graph version I'd have to rebuild or extend the graph and re-run the DFS.
+
+
+# ======================================================================================================
+#19. Symmetric Tree (LC 101)
+# ======================================================================================================
+
+# Definition for a binary tree node.
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+#1. Restate the problem
+#"So we're given the root of a binary tree, and we need to return True if it's a mirror image of itself around its center."
+
+#2. Clarifying questions
+#Could the tree be very deep, like a long skewed chain? (Recursion depth equals the height, so an iterative version avoids stack overflow.)
+#Do I compare only the values and the shape, or something else too? (Values and structure, which is what "mirror" means.)
+#Will I also be asked to compare two different trees? (That's Same Tree, a close cousin, see the follow up.)
+
+#3. Strategy/method, trade offs
+#Pattern: Tree DFS comparing two subtrees as mirrors ("compare the left subtree with the mirror of the right subtree" signal).
+#- Alternatives I considered: iterative BFS with a queue of node pairs. Serializing and comparing with the reverse, which breaks on duplicate values without null markers.
+#- I'm going with the recursive mirror check because it states the definition directly: two nodes mirror each other if their values match and left mirrors right and right mirrors left.
+#- Trade off: O(h) call stack, which is O(n) for a skewed tree. The BFS version avoids deep recursion but uses an O(width) queue.
+
+#4. Edge cases
+#Empty tree -> symmetric (True).
+#Only a root -> True.
+#One side has a child and the other doesn't -> False.
+#Same values but a different shape (both children on the same side) -> False.
+
+#PSEUDOCODE
+# FUNCTION isSymmetric(root):
+#     RETURN isMirror(root.left, root.right)                       # the tree is symmetric if its two halves mirror each other
+# FUNCTION isMirror(a, b):
+#     IF a is None AND b is None: RETURN True                      # both sides ended together, fine
+#     IF a is None OR b is None: RETURN False                      # one side ended early, the shapes differ
+#     RETURN a.val == b.val AND isMirror(a.left, b.right) AND isMirror(a.right, b.left)   # outer pair and inner pair must both mirror
+
+#1st solution- Recursive Mirror Check
+from typing import Optional
+class Solution:
+    def isSymmetric(self, root: Optional[TreeNode]) -> bool:
+        # Time: O(n), Space: O(h) call stack
+        def is_mirror(a, b):
+            if not a and not b:  #Base case: both sides are empty, which is fine
+                return True
+            if not a or not b:  #only one side is empty, so the shapes differ
+                return False
+            return a.val == b.val and is_mirror(a.left, b.right) and is_mirror(a.right, b.left)  #same value, and the outer pair and inner pair both mirror
+        return is_mirror(root.left, root.right) if root else True
+
+# 1st Solution Logic:
+# A tree is symmetric if its left subtree is a mirror of its right subtree.
+# is_mirror(a, b) compares two nodes: if both are empty it's fine, if only one is empty it fails.
+# Otherwise their values must match, and a.left must mirror b.right (the outer pair), and a.right must mirror b.left (the inner pair).
+# Start by comparing root.left and root.right.
+# Tracing [1,2,2,3,4,4,3]: 2 vs 2 match, outer 3 vs 3 match, inner 4 vs 4 match -> True.
+
+#- Time: O(n)  every node is visited at most once.
+#- Space: O(h)  the recursion stack, h = tree height.
+
+# 1st Solution Follow ups:
+# Q: Why compare a.left with b.right, not b.left?
+# A: A mirror flips left and right, so the left side of one half has to match the right side of the other.
+#
+# Potential interview follow up- Same Tree (LC 100): are two trees identical?
+# Yes. Same recursion, but compare a.left with b.left and a.right with b.right instead of crossing them.
+from typing import Optional
+class Solution:
+    def isSameTree(self, p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
+        # Time: O(n), Space: O(h)
+        if not p and not q:
+            return True
+        if not p or not q or p.val != q.val:
+            return False
+        return self.isSameTree(p.left, q.left) and self.isSameTree(p.right, q.right)  #same sides, not crossed
+
+#2nd Solution- Iterative BFS with a Queue of Pairs
+from collections import deque
+from typing import Optional
+class Solution:
+    def isSymmetric(self, root: Optional[TreeNode]) -> bool:
+        # Time: O(n), Space: O(w) queue, w = max width
+        if not root:
+            return True
+        queue = deque([(root.left, root.right)])  #pairs of nodes that must mirror each other
+        while queue:
+            a, b = queue.popleft()
+            if not a and not b:  #both empty, nothing to check here
+                continue
+            if not a or not b or a.val != b.val:  #shape or value mismatch
+                return False
+            queue.append((a.left, b.right))  #outer pair
+            queue.append((a.right, b.left))  #inner pair
+        return True
+
+# 2nd Solution Logic:
+# Put the pair (root.left, root.right) into a queue.
+# Take a pair out. If both are empty, skip it. If only one is empty or their values differ, return False.
+# Otherwise queue the outer pair (a.left, b.right) and the inner pair (a.right, b.left).
+# If the queue empties without a mismatch, every pair mirrored, so return True.
+
+#- Time: O(n)  each node is handled once.
+#- Space: O(w)  the queue holds at most one level of pairs.
+
+# 2nd Solution Follow ups:
+# Q: When would you choose this one?
+# A: For very deep trees, since it doesn't use the call stack.
