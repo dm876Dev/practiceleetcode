@@ -1,138 +1,8 @@
-#DFS with bility to reverse a choice
-#sudoko solver, word search, subset ans permutation, containt based problems like n queens, combinations
-
-
-
-#recursive dfs
-#base case is leaf means reached solution, store copy of path if we didnt wed overwigte all our answers
-#each step try all valid next choices or edges from current case #slicing next string, etc
-#prune early, if option breaks contraint skip it, faster the backtracking finsihes 
-#[ath.add(edge)
-#update stuff updating 
-#dfs recursive call
-#revert() undo decision made
-
-
-#Backtracking template
-
-def backtracking(self, n: int) -> List[str]:
-  ans = [] #empty list
-  
-  def dfs(start_index, path, [...additional states]):
-#base case is leaf means reached solution, store copy of path otherwise we'd overwrite all our answers
-      if is_leaf(start_index):
-          ans.append(path[:])  # Add a copy of the path to the result.
-          return
-   #each step try all valid next choices or edges from current case
-      for edge in get_edges(start_index, [...additional states]):
-        
-          # Prune if needed
-          if not is_valid(edge):
-              continue
-  
-          path.add(edge)
-          #update stuff
-          if additional_states:
-              update([...additional states])
-  
-          dfs(start_index + len(edge), path, [...additional states])
-  
-          # Revert additional states if necessary, e.g. permutations
-          path.pop()
-
-
-# ======================================================================================================
-#6. Generate Parentheses (LC 22)
-# ======================================================================================================
-
-#1. Restate the problem
-#"We're given n pairs of parentheses, and I need to return every combination that is correctly balanced.
-# Each opening parenthesis must have a matching closing parenthesis, and an opening one must come first."
-
-#2. Clarifying questions
-#What is the maximum value of n? (This affects how many combinations we need to generate.)
-#Does the order of the returned combinations matter? (Usually it does not, so I can return them in the order DFS generates them.)
-#Can n be 0? (If so, the result would be [""], since there is one valid way to use zero pairs.)
-
-#3. Strategy/method, trade offs
-#Chosen strategy: Backtracking + open_count and close_count, because I can build only valid prefixes.
-#Alternative: Generate every string of length 2n and filter invalid ones, but that explores many strings that can never be valid.
-#Trade-offs: Only explores valid combinations, but the number of combinations still grows quickly as n increases.
-
-#4. Edge cases
-#n = 1 -> ["()"].
-#n = 0, if allowed -> [""].
-#Never add ")" when close_count == open_count, because it would create an invalid prefix.
-#Never add more than n opening or closing parentheses.
-#Save "".join(path) at the base case because path is reused and changed during backtracking.
-
-#PSEUDOCODE
-# FUNCTION generateParenthesis(n)
-#     results = []
-#
-#     FUNCTION backtrack(path, open_count, close_count)
-#         IF open_count == n AND close_count == n THEN
-#             ADD JOIN(path) TO results #save the completed string
-#             RETURN
-#
-#         IF open_count < n THEN #we still have opening parentheses available
-#             ADD "(" TO path
-#             CALL backtrack(path, open_count + 1, close_count)
-#             REMOVE last character FROM path #undo
-#
-#         IF close_count < open_count THEN #only close if there is an unmatched opening parenthesis
-#             ADD ")" TO path
-#             CALL backtrack(path, open_count, close_count + 1)
-#             REMOVE last character FROM path #undo
-#
-#     CALL backtrack([], 0, 0)
-#     RETURN results
-
-#1st solution- Backtracking with open and close counts
-class Solution:
-    def generateParenthesis(self, n: int) -> List[str]:
-        # Time: O(C_n * n), Space: O(n) recursion depth and path, not counting the output
-        res = []  #stores all completed valid combinations
-
-        def backtrack(path, open_count, close_count):
-            if open_count == n and close_count == n:  #base case: used all n pairs
-                res.append("".join(path))  #save a string copy; path will keep changing
-                return
-
-            if open_count < n:  #we can add an opening parenthesis if we have not used all n
-                path.append("(")  #choose "("
-                backtrack(path, open_count + 1, close_count)  #explore with one more open
-                path.pop()  #undo the choice
-
-            if close_count < open_count:  #only close if there is an unmatched opening parenthesis
-                path.append(")")  #choose ")"
-                backtrack(path, open_count, close_count + 1)  #explore with one more close
-                path.pop()  #undo the choice
-
-        backtrack([], 0, 0)  #start with an empty path and no parentheses used
-        return res
-
-# 1st Solution Logic:
-# - Track how many "(" and ")" have been added.
-# - Add "(" while open_count < n; add ")" only while close_count < open_count.
-# - When both counts reach n, join the path and save the completed string.
-# - After each recursive call, pop the last character to undo that choice.
-# Tracing n = 2: start "". Add "(" -> "(". Add "(" -> "((". Add ")" -> "(()". Add ")" -> "(())", save it. Backtrack and try the other valid branch: "()" -> add "(" -> "()(" -> add ")" -> "()()", save it. Result: ["(())", "()()"].
-
-#- Time: O(C_n * n), where C_n is the nth Catalan number. There are C_n valid strings, and joining each one costs O(n).
-#- Space: O(n) auxiliary space for the recursion stack and current path, not counting the output.
-
-# Interview follow ups on the 1st solution:
-
-# Q: Could I use a stack?
-# A: A stack can be used. I chose path not a stack : Path not a stack because we're  building a current solution/combination, 
-#vs a stack trackes the nodes waiting to be explored(in a graph or tree)
-
-
-
 #BACKTRACKING - Solutions
-#Big idea: build every answer ONE CHOICE AT A TIME. Make a choice, explore it recursively (dfs), then UNDO the choice so we can try the next one.
-#Only make choices that can still lead to a valid answer (prune), so we don't waste time on dead branches.
+#Big idea: build every answer ONE CHOICE AT A TIME. Make a choice, explore it recursively (DFS), then UNDO the choice so we can try the next one.
+#Backtracking = recursive DFS where we can REVERSE a choice after exploring it.
+#At each step, try every valid next choice. Prune early: if a choice breaks a constraint, skip that branch.
+#Common uses: Sudoku, Word Search, subsets, combinations, permutations, and constraint problems like N-Queens.
 #Why a path (a list we push to and pop from) and not a stack: path holds the current solution we're building,
 #a stack tracks the nodes still waiting to be explored (like in an iterative graph or tree traversal).
 #Time complexity template: backtracking explores a decision tree, so it's exponential, roughly (number of choices per step) ^ (depth of the tree).
@@ -181,6 +51,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Chosen strategy: Backtracking + start_index and path, because every partial path is a valid subset.
+#Why it fits: Each element can either be included or skipped, and every combination of choices produces a unique subset.
 #Alternative: Include/exclude recursion, iteration, or bitmasks also work, but start_index backtracking is easier to reuse and avoids bit manipulation.
 #Trade-offs: Flexible and easy to control, but generates 2^n subsets, with O(n * 2^n) time for copying and O(n) recursion space.
 
@@ -235,48 +106,8 @@ class Solution:
 #- Space: O(n)  The recursion goes at most n deep and the path holds at most n elements, not counting the output list itself.
 
 # Interview follow ups on the 1st solution:
-#
 # Q: Why save path[:] and not path?
-# A: path is one list that keeps changing. Appending it directly would make every saved subset the same (empty) list.
-#
-# Q: Why start the recursion at i + 1?
-# A: Each element is chosen at most once and only in input order, so [1,2] is built but [2,1] never is.
-#
-# Q: Why do you save at every call and not only at a base case?
-# A: Every partial selection is itself a valid subset, so every node is an answer, not just the leaves.
-#
-# Q: Why a path list and not a stack?
-# A: path is the solution I'm building and undoing. A stack is for nodes waiting to be explored (iterative DFS).
-#
-# Q: What if the input has duplicates (Subsets II)?
-# A: Sort, and skip nums[i] if i > start_index and it equals nums[i - 1]. Code:
-class Solution:
-    def subsetsWithDup(self, nums: List[int]) -> List[List[int]]:
-        # Time: O(n * 2^n), Space: O(n) recursion depth
-        nums = sorted(nums)  #duplicates must sit next to each other so we can spot them
-        res = []
-
-        def backtrack(start_index, path):
-            res.append(path[:])
-            for i in range(start_index, len(nums)):
-                if i > start_index and nums[i] == nums[i - 1]:  #same value as the previous choice at this level, it would rebuild the same subsets, skip it
-                    continue
-                path.append(nums[i])
-                backtrack(i + 1, path)
-                path.pop()
-
-        backtrack(0, [])
-        return res
-#
-# Q: How would you do it without recursion?
-# A: Bitmask: each number 0..2^n - 1 is a subset. Include nums[j] if bit j is set. Code:
-class Solution:
-    def subsets(self, nums: List[int]) -> List[List[int]]:
-        n = len(nums)
-        return [[nums[j] for j in range(n) if mask >> j & 1] for mask in range(1 << n)]  #1 << n is 2^n, mask >> j & 1 reads bit j of the mask
-#
-# Q: What if n is huge and I can't hold all 2^n subsets?
-# A: Make it a generator (yield instead of append). Memory stays O(n).
+# A: path is one list that keeps changing, so I save a copy before backtracking changes it.
 
 #2nd Solution- Include / Exclude Decision Tree
 class Solution:
@@ -308,12 +139,8 @@ class Solution:
 #- Space: O(n)  The recursion goes n levels deep, and the path holds at most n elements, not counting the output.
 
 # Interview follow ups on the 2nd solution:
-#
-# Q: How is this different from the 1st solution?
-# A: Same 2^n subsets. This one saves only at the leaves using a yes/no decision per element. The loop version saves at every node.
-#
-# Q: Which one is better?
-# A: Same complexity. The loop version adapts to Combination Sum and Subsets II. This one is easier to explain.
+# Q: How is this different from the loop version?
+# A: This makes an explicit include-or-exclude choice for every element and saves only at the leaves.
 
 #3rd Solution- Iterative (build the subsets up one element at a time)
 class Solution:
@@ -333,10 +160,8 @@ class Solution:
 #- Space: O(1)  No recursion and no extra structures besides the output list.
 
 # Interview follow ups on the 3rd solution:
-#
-# Q: Why would you use this one?
-# A: No recursion and very short, but it can't prune, so it doesn't generalize to constrained problems.
-
+# Q: When would you use this version?
+# A: When I want a short iterative solution and don't need to prune branches.
 
 # ======================================================================================================
 #2. Combination Sum (LC 39)
@@ -353,6 +178,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Chosen strategy: Backtracking + start_index and remaining target, because I need to list every valid combination. Recurse with the same index to allow reuse.
+#Why it fits: I need to explore different combinations while tracking how much of the target is left, and reusing the index allows repeated candidates.
 #Alternative: Include/skip recursion or dynamic programming, but DP is less direct when I need to return the actual combinations.
 #Trade-offs: Builds combinations directly and supports pruning, but the search can be exponential and recursion depth depends on the target.
 
@@ -415,31 +241,8 @@ class Solution:
 #- Space: O(T/M)  The recursion depth and the path are at most T / M long, not counting the output.
 
 # Interview follow ups on the 1st solution:
-#
-# Q: Why recurse with i and not i + 1?
-# A: Reuse is allowed, so I must be able to pick the same number again. i + 1 would be Combination Sum II.
-#
-# Q: How do you avoid duplicate combinations like [2,3] and [3,2]?
-# A: The loop only looks at candidates from start_index on, so every combination is built in one fixed order.
-#
-# Q: Why do you need the remaining < 0 check?
-# A: It stops branches that overshot. Without it the recursion would keep adding forever, since it never hits exactly 0.
-#
-# Q: What if candidates could be zero or negative?
-# A: It could loop forever. I'd need an extra limit, like a max combination length, because the overshoot prune stops working.
-#
-# Q: What if you only need the NUMBER of combinations?
-# A: Don't backtrack, use DP (Coin Change II): O(target * n). Swapping the two loops counts ordered sequences (Combination Sum IV). Code:
-class Solution:
-    def countCombinations(self, candidates: List[int], target: int) -> int:
-        # Time: O(target * n), Space: O(target)
-        dp = [0] * (target + 1)  #dp[a] = number of combinations that add up to a
-        dp[0] = 1  #exactly one way to make 0: pick nothing
-        for c in candidates:  #candidate on the OUTER loop so each combination is counted once, regardless of order
-            for amount in range(c, target + 1):
-                dp[amount] += dp[amount - c]  #every way to make (amount - c) plus one more c
-        return dp[target]
-# (If the ORDER matters, [2,3] and [3,2] count separately, that's Combination Sum IV, and you just swap the two loops.)
+# Q: Why recurse with i instead of i + 1?
+# A: Reusing a candidate is allowed, so the next call must be able to choose it again.
 
 #2nd Solution- Sort + Prune with break
 class Solution:
@@ -472,12 +275,8 @@ class Solution:
 #- Space: O(T/M)  Same recursion depth and path length as before.
 
 # Interview follow ups on the 2nd solution:
-#
-# Q: Why break and not continue?
-# A: It's sorted, so once one candidate is too big all later ones are too. continue would pointlessly check them.
-#
-# Q: Is sorting worth it?
-# A: Yes. O(N log N) once, and it prunes a lot of calls.
+# Q: Why use break instead of continue?
+# A: Candidates are sorted, so once one is too large, every later candidate is too large too.
 
 #3rd Solution- Include / Skip Decision Tree
 class Solution:
@@ -509,10 +308,8 @@ class Solution:
 #- Space: O(T/M)  The recursion depth is bounded by the path length plus the number of candidates skipped.
 
 # Interview follow ups on the 3rd solution:
-#
-# Q: Why would you use this version?
-# A: It matches the include/skip way of thinking and is easy to explain. The loop versions prune just as well.
-
+# Q: Why is this not the preferred approach?
+# A: Include/skip is valid, but the loop version makes it easier to skip impossible choices early.
 
 # ======================================================================================================
 #3. Combination Sum II (LC 40)
@@ -529,6 +326,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Chosen strategy: Backtracking + sorting, start_index, and remaining target, because each element can be used once and duplicate combinations must be skipped.
+#Why it fits: Sorting groups duplicate values together, allowing me to skip repeated choices at the same recursion level while tracking the remaining target.
 #Alternative: A frequency map or removing duplicates with a set afterward, but both add bookkeeping or generate duplicate results first.
 #Trade-offs: Avoids duplicate branches, but sorting adds O(n log n) time and the search can still be exponential.
 
@@ -594,21 +392,8 @@ class Solution:
 #- Space: O(n)  The recursion goes at most n deep and the path holds at most n numbers, not counting the output.
 
 # Interview follow ups on the 1st solution:
-#
-# Q: Why i > start_index and not i > 0?
-# A: i > 0 would also skip a value when the previous equal element is already in my path from a higher level, killing combinations like [1,1,6]. i > start_index only skips duplicates among choices at the same position.
-#
-# Q: Why do you need to sort?
-# A: Duplicate detection compares neighbors, so equal values must be adjacent. It also enables the break.
-#
-# Q: Why not just use a set to remove duplicate combinations at the end?
-# A: It works, but it builds every duplicate branch first. Skipping them while building is much faster.
-#
-# Q: What's the difference between this and Combination Sum?
-# A: Combination Sum reuses elements (recurse with i) and has no duplicates. This one uses each element once (i + 1) and needs the skip rule.
-#
-# Q: What if I wanted every subset of the array that sums to the target, including how many ways, but the duplicates counted separately?
-# A: No skip rule needed. If duplicates count as different elements, every index is distinct.
+# Q: Why skip duplicates only when i > start_index?
+# A: This skips duplicate choices at the same recursion level but still allows using the same value at a deeper level.
 
 #2nd Solution- Frequency Map (Counter), choose a value up to its count
 from collections import Counter
@@ -649,12 +434,8 @@ class Solution:
 #- Space: O(n)  The counter holds at most n entries, and the recursion depth is at most n.
 
 # Interview follow ups on the 2nd solution:
-#
-# Q: Why is this a good alternative?
-# A: There's no tricky skip rule. Dedupe comes from looping over distinct values, and the only care is restoring the counter.
-#
-# Q: Why do you need to put the count back after the recursion?
-# A: The counter is shared state. If I don't restore it, sibling branches see fewer copies and miss combinations.
+# Q: Why restore the count after recursion?
+# A: The count is shared state, so each branch must restore it before the next branch runs.
 
 #3rd Solution- Generate Everything, Dedupe with a Set (baseline)
 class Solution:
@@ -685,10 +466,8 @@ class Solution:
 #- Space: O(2^n * n)  The set can hold every distinct combination, each up to n long.
 
 # Interview follow ups on the 3rd solution:
-#
-# Q: Why isn't this the preferred answer?
-# A: It explores every duplicate branch before throwing the result away, which blows up with many repeats.
-
+# Q: Why is this version less efficient?
+# A: It explores duplicate branches first and removes duplicate answers only afterward.
 
 # ======================================================================================================
 #4. Letter Combinations of a Phone Number (LC 17)
@@ -704,6 +483,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Chosen strategy: Backtracking + a digit index and path, because each digit contributes one letter.
+#Why it fits: Each digit creates multiple letter choices, and I need to explore every possible combination by choosing one letter per digit.
 #Alternative: Iterative expansion or itertools.product, but backtracking is easier to extend with constraints or pruning.
 #Trade-offs: Simple and flexible, but can generate up to 4^n combinations and uses O(n) recursion space.
 
@@ -770,24 +550,8 @@ class Solution:
 #- Space: O(n)  The recursion goes n levels deep and the path holds n letters, not counting the output list.
 
 # Interview follow ups on the 1st solution:
-#
-# Q: Why return [] for empty input and not [""]?
-# A: With no digits there are no combinations. Without the early return, the base case would save one empty string.
-#
-# Q: Why don't you need path[:] here like in Subsets?
-# A: I save "".join(path), which is a new string, so later changes to path can't affect it.
-#
-# Q: What's the time complexity, exactly?
-# A: Up to 4^n combinations (digits 7 and 9 have 4 letters), each joined in O(n): O(4^n * n).
-#
-# Q: What if the output is too big to hold in memory?
-# A: Make it a generator: yield "".join(path) instead of appending. Memory stays O(n).
-#
-# Q: How would you turn this into a real phone word search (T9)?
-# A: Keep a trie of dictionary words and only continue while the path is a prefix in the trie.
-#
-# Q: How do you handle a different keypad or invalid digits?
-# A: Take the mapping as a parameter and use phone.get(digit, "") (or validate and raise) for unknown digits.
+# Q: Why save ''.join(path) instead of path[:]?
+# A: Joining creates a new string, so later changes to path cannot change the saved answer.
 
 #2nd Solution- Iterative (expand the list one digit at a time)
 class Solution:
@@ -813,9 +577,8 @@ class Solution:
 #- Space: O(4^n * n)  We hold the full list at every step, and the last list is the output itself.
 
 # Interview follow ups on the 2nd solution:
-#
-# Q: When would you use this over backtracking?
-# A: It's short and has no recursion, but it holds the whole growing list and can't prune.
+# Q: When would you use the iterative version?
+# A: When I want to avoid recursion and the number of combinations is manageable.
 
 #3rd Solution- itertools.product (Cartesian product in one line)
 import itertools
@@ -838,10 +601,8 @@ class Solution:
 #- Space: O(4^n * n)  The result list holds all combinations (the product itself is lazy, so only the output is stored).
 
 # Interview follow ups on the 3rd solution:
-#
-# Q: Would you write this in an interview?
-# A: I'd mention it after the backtracking version. It shows the problem is a Cartesian product.
-
+# Q: What is this problem doing conceptually?
+# A: It generates the Cartesian product by choosing one letter for each digit.
 
 # ======================================================================================================
 #5. Permutations (LC 46)
@@ -857,6 +618,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Chosen strategy: Backtracking + a path and used array, because each number appears once but can be placed in any order.
+#Why it fits: Order matters, so every unused number can be the next choice, and I need to track which numbers are already in the current permutation.
 #Alternative: Swap elements in place, but that temporarily modifies the input; the used array is easier to track.
 #Trade-offs: Keeps the input unchanged, but uses O(n) extra space and generates n! permutations.
 
@@ -924,48 +686,8 @@ class Solution:
 #- Space: O(n)  The recursion goes n levels deep, and the path and used array each hold n entries, not counting the output.
 
 # Interview follow ups on the 1st solution:
-#
-# Q: Why do you need the used array, but Subsets didn't?
-# A: Subsets only moves forward from start_index, so repeats are impossible. Here any unplaced number can go anywhere, so I track which are used.
-#
-# Q: Why reset used[i] after the recursion?
-# A: The array is shared across the search. After a branch, the number must be available again for other positions.
-#
-# Q: What if the array has duplicates (Permutations II)?
-# A: Sort, and skip nums[i] if it equals nums[i - 1] and used[i - 1] is False. Code:
-class Solution:
-    def permuteUnique(self, nums: List[int]) -> List[List[int]]:
-        # Time: O(n * n!), Space: O(n)
-        nums = sorted(nums)  #equal values must be adjacent
-        res = []
-        used = [False] * len(nums)
-
-        def backtrack(path):
-            if len(path) == len(nums):
-                res.append(path[:])
-                return
-            for i in range(len(nums)):
-                if used[i]:
-                    continue
-                if i > 0 and nums[i] == nums[i - 1] and not used[i - 1]:  #same value as the previous one and the previous copy isn't in the path, so choosing this copy first would repeat an arrangement
-                    continue
-                used[i] = True
-                path.append(nums[i])
-                backtrack(path)
-                path.pop()
-                used[i] = False
-
-        backtrack([])
-        return res
-#
-# Q: What if I only want permutations of length k?
-# A: Change the base case to len(path) == k. The count becomes n! / (n - k)!.
-#
-# Q: How is this different from Combination Sum?
-# A: In combinations order doesn't matter, so I move forward with start_index. In permutations every unused element is a candidate at every position.
-#
-# Q: How would you get the next permutation in order instead of all of them?
-# A: It's a different O(n) algorithm: find the rightmost i with nums[i] < nums[i + 1], swap it with the smallest bigger value to its right, reverse the suffix.
+# Q: Why do permutations need a used array?
+# A: Any unused number can go in the next position, so I need to track which numbers are already in the current permutation.
 
 #2nd Solution- Swap in Place (no used array)
 class Solution:
@@ -995,12 +717,8 @@ class Solution:
 #- Space: O(n)  Just the recursion depth, there's no used array and no path, the array itself is the path.
 
 # Interview follow ups on the 2nd solution:
-#
-# Q: What's the downside of swapping?
-# A: It temporarily modifies the input (restored at the end), isn't thread safe, and doesn't give lexicographic order.
-#
-# Q: Why is the swap back needed?
-# A: Each branch needs the array in exactly the state before the choice, so the next swap starts from the right place.
+# Q: Why swap back after recursion?
+# A: It restores the array so the next branch starts from the original state.
 
 #3rd Solution- Iterative (insert each number into every position)
 class Solution:
@@ -1024,11 +742,92 @@ class Solution:
 #- Space: O(n * n!)  We keep the full list of arrangements at every step.
 
 # Interview follow ups on the 3rd solution:
+# Q: When is backtracking better than generating every permutation?
+# A: When constraints let me reject a partial path before building a full permutation.
+
+# ======================================================================================================
+#6. Generate Parentheses (LC 22)
+# ======================================================================================================
+
+#1. Restate the problem
+#"We're given n pairs of parentheses, and I need to return every combination that is correctly balanced.
+# Each opening parenthesis must have a matching closing parenthesis, and an opening one must come first."
+
+#2. Clarifying questions
+#What is the maximum value of n? (This affects how many combinations we need to generate.)
+#Does the order of the returned combinations matter? (Usually it does not, so I can return them in the order DFS generates them.)
+#Can n be 0? (If so, the result would be [""], since there is one valid way to use zero pairs.)
+
+#3. Strategy/method, trade offs
+#Chosen strategy: Backtracking + open_count and close_count, because I can build only valid prefixes.
+#Why it fits: Each parenthesis choice affects whether the string stays balanced, so I need to undo choices and explore different valid combinations.
+#Alternative: Generate every string of length 2n and filter invalid ones, but that explores many strings that can never be valid.
+#Trade-offs: Only explores valid combinations, but the number of combinations still grows quickly as n increases.
+
+#4. Edge cases
+#n = 1 -> ["()"].
+#n = 0, if allowed -> [""].
+#Never add ")" when close_count == open_count, because it would create an invalid prefix.
+#Never add more than n opening or closing parentheses.
+#Save "".join(path) at the base case because path is reused and changed during backtracking.
+
+#PSEUDOCODE
+# FUNCTION generateParenthesis(n)
+#     results = []
 #
-# Q: Why use backtracking over this?
-# A: Backtracking can prune a branch when a constraint fails (N-Queens, Sudoku). This builds every full permutation first.
+#     FUNCTION backtrack(path, open_count, close_count)
+#         IF open_count == n AND close_count == n THEN
+#             ADD JOIN(path) TO results #save the completed string
+#             RETURN
+#
+#         IF open_count < n THEN #we still have opening parentheses available
+#             ADD "(" TO path
+#             CALL backtrack(path, open_count + 1, close_count)
+#             REMOVE last character FROM path #undo
+#
+#         IF close_count < open_count THEN #only close if there is an unmatched opening parenthesis
+#             ADD ")" TO path
+#             CALL backtrack(path, open_count, close_count + 1)
+#             REMOVE last character FROM path #undo
+#
+#     CALL backtrack([], 0, 0)
+#     RETURN results
 
+#1st solution- Backtracking with open and close counts
+class Solution:
+    def generateParenthesis(self, n: int) -> List[str]:
+        # Time: O(number of valid combinations * n), because each combination takes O(n), Space: O(n) recursion depth and path, not counting the output
+        res = []  #stores all completed valid combinations
 
+        def backtrack(path, open_count, close_count):
+            if open_count == n and close_count == n:  #base case: used all n pairs
+                res.append("".join(path))  #save a string copy; path will keep changing
+                return
 
+            if open_count < n:  #we can add an opening parenthesis if we have not used all n
+                path.append("(")  #choose "("
+                backtrack(path, open_count + 1, close_count)  #explore with one more open
+                path.pop()  #undo the choice
 
+            if close_count < open_count:  #only close if there is an unmatched opening parenthesis
+                path.append(")")  #choose ")"
+                backtrack(path, open_count, close_count + 1)  #explore with one more close
+                path.pop()  #undo the choice
+
+        backtrack([], 0, 0)  #start with an empty path and no parentheses used
+        return res
+
+# 1st Solution Logic:
+# - Track how many "(" and ")" have been added.
+# - Add "(" while open_count < n; add ")" only while close_count < open_count.
+# - When both counts reach n, join the path and save the completed string.
+# - After each recursive call, pop the last character to undo that choice.
+# Tracing n = 2: start "". Add "(" -> "(". Add "(" -> "((". Add ")" -> "(()". Add ")" -> "(())", save it. Backtrack and try the other valid branch: "()" -> add "(" -> "()(" -> add ")" -> "()()", save it. Result: ["(())", "()()"].
+
+#- Time: O(C_n * n), where C_n is the nth Catalan number. There are C_n valid strings, and joining each one costs O(n).
+#- Space: O(n) auxiliary space for the recursion stack and current path, not counting the output.
+
+# Interview follow ups on the 1st solution:
+# Q: Why must close_count stay below open_count?
+# A: A closing parenthesis is valid only when there is an unmatched opening parenthesis to close.
 
