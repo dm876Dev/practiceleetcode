@@ -21,6 +21,7 @@
 
 #3. Strategy/method, trade offs
 #Pattern: Prefix / suffix products, the prefix sum pattern with multiplication ("answer at i depends on everything left and right" signal).
+#Why it fits: Each answer needs the product on both sides of its index, and running products let me calculate those sides in two passes.
 #- Alternatives I considered: dividing the total product by nums[i] is banned and breaks on zeros, separate prefix and suffix arrays cost O(n) extra space, and nested loops are O(n^2).
 #- I'm going with two passes on the output list because it's O(n) time and O(1) extra space.
 #- Trade off: two passes, and a little harder to read than the three array version.
@@ -108,6 +109,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Pattern: Stack ("match the most recent opener" signal, nested last in first out).
+#Why it fits: The most recently opened bracket must be the first one closed, which is exactly the stack's last-in, first-out order.
 #- Alternatives I considered: repeatedly deleting "()", "[]", "{}" is O(n^2), and counters per bracket type can't catch wrong order like "([)]".
 #- I'm going with the stack because it's one pass, O(n).
 #- Trade off: O(n) space in the worst case, like a string of only openers.
@@ -190,6 +192,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Pattern: Stack with auxiliary state ("O(1) minimum alongside push and pop" signal).
+#Why it fits: Storing the minimum so far with each value means the current minimum is always available at the top, even after a pop.
 #- Alternatives I considered: scanning for the min on every getMin is O(n), a second stack of only minimums uses less space, and encoded differences in one stack are hard to read and can overflow.
 #- I'm going with (value, min so far) pairs because it's the simplest and every operation is O(1).
 #- Trade off: O(n) extra space, which the two stack version reduces when new minimums are rare.
@@ -286,6 +289,7 @@ class MinStack:
 
 #3. Strategy/method, trade offs
 #Pattern: Monotonic decreasing stack + hash map ("next greater element to the right" signal).
+#Why it fits: Values waiting for a greater element stay in decreasing order, so each new larger value resolves all smaller values at the top.
 #- Alternatives I considered: brute force, finding each value in nums2 and scanning right, is O(n * m).
 #- I'm going with the stack because each element is pushed once and popped once, so the total is O(n + m).
 #- Trade off: O(m) extra space, and I process all of nums2 even when nums1 is small.
@@ -396,6 +400,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Pattern: Stack of (character, run count) ("remove the latest group, removals can cascade" signal).
+#Why it fits: The stack keeps the current adjacent runs together, and popping a completed run exposes the previous run so later characters can join it.
 #- Alternatives I considered: repeatedly scanning and deleting groups is O(n^2 / k), two pointers in place with a counts array is the same O(n), and recursion is harder to follow.
 #- I'm going with the stack of runs because it's one pass, and popping a run exposes the earlier one so cascades happen for free.
 #- Trade off: O(n) space, the two pointer version is the in place alternative.
@@ -498,6 +503,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Pattern: Prefix sum + hash map ("count contiguous subarrays with sum k" signal, negatives allowed).
+#Why it fits: A subarray sums to k when the current prefix sum minus an earlier prefix sum equals k, so I can count matching earlier sums in a map.
 #- Alternatives I considered: brute force over every start and end is O(n^2), and a sliding window only works when all numbers are positive.
 #- I'm going with prefix sum + map because it handles negatives and zeros in one O(n) pass.
 #- Trade off: O(n) space for the map.
@@ -594,6 +600,7 @@ class Solution:
 
 #3. Strategy/method, trade offs
 #Pattern: Group by value + prefix sums over each group's sorted indexes ("sum of distances to equal values" signal).
+#Why it fits: Grouping gives the matching indexes in order, and prefix sums let me calculate total distance to the left and right without comparing every pair.
 #- Alternatives I considered: brute force over every pair is O(n^2), too slow at 10^5, and a two pass running count and sum per value gets the same O(n) without index lists.
 #- I'm going with grouped prefix sums because each element costs O(1) and the left and right formulas are explicit.
 #- Trade off: O(n) space for the groups, and the formula takes care to get right.
