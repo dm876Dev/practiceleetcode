@@ -102,15 +102,6 @@ class Solution:
 # Q: Why return len(nums) when first_true_index is -1?
 # A: -1 only means "no element was >= target", so the target is bigger than everything and belongs at the very end, index len(nums).
 #
-# Q: What if the array had duplicates?
-# A: Nothing changes for the first position, because the First True template naturally finds the LEFTMOST index where nums[i] >= target, which is bisect_left. If I wanted the position AFTER all equal values, I'd switch the condition to nums[i] > target (bisect_right).
-#
-# Q: Why do you save mid and keep searching left, instead of returning right away?
-# A: Because there could be an earlier index that is also True, and I want the FIRST one. Saving the best candidate and searching left guarantees I end up with the earliest.
-#
-# Q: What if I need to insert many values over time?
-# A: Finding the spot is O(log n), but inserting into a plain array shifts elements, which is O(n). For lots of inserts I'd use a balanced BST or a sorted container (like SortedList) so insertion is O(log n) too.
-
 #2nd Solution- Classic Template (return left after the loop)
 from typing import List
 class Solution:
@@ -238,41 +229,6 @@ class Solution:
 # Q: Why mid + 1 and mid - 1 instead of just mid?
 # A: I already checked mid and it wasn't the target, so I can exclude it. Using plain mid could keep the window the same size and loop forever.
 #
-# Q: Can (left + right) // 2 overflow?
-# A: Not in Python, ints are unbounded. In Java or C++ left + right can overflow a 32-bit int for huge arrays, so I'd write left + (right - left) // 2, which never exceeds right.
-#
-# Q: What if the array has duplicates?
-# A: This returns SOME index with the target, not necessarily the first. For the first or last occurrence I switch to the First True template (Find First and Last Position of Element is exactly that).
-#
-# Q: What if the array is sorted in descending order?
-# A: I flip the two comparisons: if nums[mid] < target move RIGHT pointer left (right = mid - 1), and if it's bigger move left forward.
-#
-# Q: What if I don't know the size of the array (it could be infinite)?
-# A: Exponential search: double the right edge (1, 2, 4, 8 ...) until the value there is >= target, which takes O(log p) steps where p is the target's position, then run the classic template inside that window. Total is still O(log p).
-class Solution:
-    def searchUnknownSize(self, get, target: int) -> int:
-        # get(i) returns the value at index i, or a huge number (INF) if i is past the end of the array
-        # Time: O(log p) where p is the position of the target, Space: O(1)
-        if get(0) == target:  #the window logic below starts from 1, so handle index 0 first
-            return 0
-        left, right = 0, 1  #start with a tiny window
-        while get(right) < target:  #the value at right is still too small, so the target is farther right than the window covers
-            left = right  #everything up to right is smaller than target, so it's safe to move left up
-            right *= 2  #double the window
-        while left <= right:  #now the target (if present) is inside [left, right], run the classic template
-            mid = (left + right) // 2
-            val = get(mid)  #read once per iteration
-            if val == target:
-                return mid
-            elif val < target:
-                left = mid + 1
-            else:  #includes INF for out of range, which is always bigger than the target
-                right = mid - 1
-        return -1
-#
-# Q: Why not just use a hash set if I need to search many times?
-# A: A hash set gives O(1) lookups but costs O(n) extra memory and doesn't give ordered info. Since the array is already sorted, binary search gets O(log n) with no extra memory, and it also lets me answer insertion position and range questions.
-
 #2nd Solution- First True Template (first index where nums[mid] >= target)
 from typing import List
 class Solution:
@@ -427,42 +383,6 @@ class Solution:
 # Q: Why is the upper bound max(piles)?
 # A: At speed max(piles) every pile takes exactly one hour, and no faster speed can do better than one hour per pile. So anything above max(piles) is never needed.
 #
-# Q: Why is the lower bound 1?
-# A: Speed has to be a positive integer, and the slowest valid speed is 1 banana per hour.
-#
-# Q: How do you compute ceil without floats?
-# A: (pile + speed - 1) // speed. Adding speed - 1 pushes any remainder over the next multiple, so the integer division rounds up. It avoids float precision problems with big numbers.
-#
-# Q: Can we shrink the search range?
-# A: Yes. The total hours is at least total_bananas / speed, so speed must be at least ceil(total / h). That's a tighter lower bound, I show it in the 2nd solution. It doesn't change the big O but it skips useless iterations.
-#
-# Q: Is there a family of problems that use this exact pattern?
-# A: Yes, anything where I'm minimizing a value that has a monotonic feasibility check: Capacity to Ship Packages Within D Days, Split Array Largest Sum, Minimum Days to Make Bouquets. For example, shipping packages:
-from typing import List
-class Solution:
-    def shipWithinDays(self, weights: List[int], days: int) -> int:
-        # Time: O(n log(sum - max)), Space: O(1)
-        left, right = max(weights), sum(weights)  #capacity must fit the heaviest package, and the sum of all weights ships everything in one day
-        first_true_index = -1
-
-        def feasible(capacity):  #can we ship everything within `days` days with this daily capacity?
-            needed, load = 1, 0  #days used so far, and weight loaded on the current day
-            for w in weights:
-                if load + w > capacity:  #this package doesn't fit today, start a new day
-                    needed += 1
-                    load = 0
-                load += w
-            return needed <= days
-
-        while left <= right:
-            mid = (left + right) // 2
-            if feasible(mid):
-                first_true_index = mid
-                right = mid - 1
-            else:
-                left = mid + 1
-        return first_true_index
-
 #2nd Solution- Same Template with a Tighter Lower Bound
 from typing import List
 class Solution:
@@ -607,38 +527,6 @@ class Solution:
 # Q: Why nums[left] <= nums[mid] and not <?
 # A: When left == mid (a window of one or two elements), nums[left] equals nums[mid], and the left "half" is just that one element, which is sorted. Using < would treat it as the unsorted side and go the wrong way.
 #
-# Q: Why is the range check nums[left] <= target < nums[mid] (with <) on the left side?
-# A: I already checked nums[mid] == target at the top, so mid itself is excluded on that side. On the right side the target can equal nums[right], so that end is inclusive.
-#
-# Q: What if the array has duplicates (Search in Rotated Sorted Array II)?
-# A: When nums[left] == nums[mid] == nums[right] I can't tell which half is sorted, so I just shrink both ends by one. That's fine most of the time, but the worst case, like all equal elements, degrades to O(n).
-from typing import List
-class Solution:
-    def search(self, nums: List[int], target: int) -> bool:
-        # Time: O(log n) average, O(n) worst case, Space: O(1)
-        left, right = 0, len(nums) - 1
-        while left <= right:
-            mid = (left + right) // 2
-            if nums[mid] == target:
-                return True
-            if nums[left] == nums[mid] == nums[right]:  #duplicates hide which half is sorted
-                left += 1  #we can safely drop both ends, the target isn't there (mid already checked, and they equal mid)
-                right -= 1
-            elif nums[left] <= nums[mid]:  #left half is sorted
-                if nums[left] <= target < nums[mid]:
-                    right = mid - 1
-                else:
-                    left = mid + 1
-            else:  #right half is sorted
-                if nums[mid] < target <= nums[right]:
-                    left = mid + 1
-                else:
-                    right = mid - 1
-        return False
-#
-# Q: What if I need to search many targets in the same array?
-# A: I find the pivot once with the First True template (my 2nd solution), and then every target is just a plain binary search on the correct half, so each query is O(log n) with no rotation logic.
-
 #2nd Solution- Find the Pivot (First True), Then Classic Binary Search
 from typing import List
 class Solution:
@@ -770,12 +658,6 @@ class Solution:
 # Q: Why search pairs instead of every index?
 # A: Pairs give me a clean monotonic condition. Looking at an arbitrary index I'd have to figure out whether I'm on the first or second element of a pair, which is where off by one bugs come from.
 #
-# Q: What if the array isn't sorted, but equal values are still adjacent?
-# A: The same approach works, since I only compare neighbors for equality and never use ordering. The only requirement is that duplicates are next to each other.
-#
-# Q: What if it's not sorted and duplicates can be anywhere?
-# A: Then I can't binary search. I'd XOR everything (O(n) time, O(1) space), since pairs cancel, or use a hash map for O(n) space.
-
 #2nd Solution- Index XOR 1 Trick (converging pointers)
 from typing import List
 class Solution:
@@ -896,12 +778,6 @@ class Solution:
 # Q: Can you shrink the upper bound?
 # A: Yes. For num >= 4 the root is at most num // 2, so I can start right at num // 2 (and handle 1 separately). It doesn't change the big O but it saves a couple of iterations.
 #
-# Q: What if they want the integer square root itself (Sqrt(x))?
-# A: Same binary search, but when there's no exact match I return right (the last value whose square is <= x), which I do in the Sqrt(x) problem below.
-#
-# Q: Is there a way without binary search?
-# A: Yes, a perfect square is a sum of consecutive odd numbers: 1 + 3 + 5 + ... So I subtract 1, 3, 5, ... from num and check if I land exactly on zero. That's O(sqrt n). Newton's method is the fast one, shown in the 3rd solution.
-
 #2nd Solution- First True Template (first root whose square is >= num)
 class Solution:
     def isPerfectSquare(self, num: int) -> bool:
@@ -1048,20 +924,6 @@ class Solution:
 # Q: Why two different conditions, >= and >?
 # A: >= finds the first copy of the target (the boundary before it), and > finds the first value after the last copy (the boundary after it). The last copy is one index before that second boundary.
 #
-# Q: How would you count the occurrences?
-# A: It's last - first + 1, or equivalently the index of first value > target minus the index of first value >= target. That's exactly bisect_right - bisect_left in Python.
-#
-# Q: Is there a built in for it?
-# A: Yes, bisect.bisect_left(nums, target) gives the start and bisect.bisect_right(nums, target) - 1 gives the end, followed by a check that the target is really there.
-from typing import List
-import bisect
-class Solution:
-    def searchRange(self, nums: List[int], target: int) -> List[int]:
-        start = bisect.bisect_left(nums, target)  #first index >= target
-        if start == len(nums) or nums[start] != target:  #past the end, or the value there isn't the target
-            return [-1, -1]
-        return [start, bisect.bisect_right(nums, target) - 1]  #bisect_right is the first index > target, so the last copy is one before it
-
 #2nd Solution- Classic Template, Keep Going After a Match
 from typing import List
 class Solution:
