@@ -77,10 +77,11 @@ def sliding_window_dynamic_longest_sum(a, S):
 #Do you want just the best sum, or also where that window starts? (Then I save the start index whenever best improves.)
 
 #3. Strategy/method, trade offs
-#Fixed window of size k. Keep the window sum and a count map of what's inside. Each step add nums[r], drop nums[r - k], and if the
-#map holds exactly k different values then all k are distinct, so the window is valid and we update the best sum.
-#O(n) time, O(k) space. Brute force builds a set for every window, O(n * k), fine as a baseline but the slide makes each step O(1).
-
+#Pattern: This is a fixed-size window problem with a distinctness condition: keep the sum and the number of unique values in each window of k elements.
+#- Alternatives I considered: Rebuild a set and sum for every window, which takes O(n * k) time. A dynamic window with a set also works in O(n) time and O(k) space.
+#- I'm going with: Use a count map and a fixed window. Add the new right value, remove the value that leaves, and update the best sum whenever the window has k distinct values.
+#- Why it fits: A window of exactly k elements is valid when its count map has k keys, and updating the sum and counts takes O(1) average time per step.
+#- Trade off: O(n) time and O(k) space; the count map uses extra memory, but avoids rebuilding the set for every window.
 #4. Edge cases
 #No valid window (e.g. all values equal) -> return 0.
 #k = 1 -> every window is distinct, answer is the max element.
@@ -184,9 +185,11 @@ class Solution:
 #Do you want just the average, or also where that window starts?
 
 #3. Strategy/method, trade offs
-#Max average = max sum / k, since k is constant. So find the max sum of any k-length window using the fixed window template, and divide once.
-#O(n) time, O(1) space. Recomputing every window's sum is O(n * k), prefix sums are O(n) time but O(n) space.
-
+#Pattern: This is a fixed-size sliding window problem: because every window has k elements, the window with the largest sum also has the largest average.
+#- Alternatives I considered: Recalculate every window sum in O(n * k) time, or build prefix sums for O(n) time and O(n) space.
+#- I'm going with: Keep a running sum for the current k-element window, update it by adding the new value and subtracting the value that leaves, then divide the best sum by k.
+#- Why it fits: The window size never changes, so comparing sums is equivalent to comparing averages and each slide only needs two updates.
+#- Trade off: O(n) time and O(1) space; prefix sums are more reusable if I need to answer many range-sum queries on the same array.
 #4. Edge cases
 #k = n -> only one window, the loop doesn't run and best is the first window.
 #All negatives -> why best starts as the first window's sum, starting at 0 would give a wrong answer.
@@ -253,9 +256,11 @@ class Solution:
 #Is memory tight? (The window uses O(1) extra space, the prefix sum + binary search version uses O(n).)
 
 #3. Strategy/method, trade offs
-#Dynamic window, SHORTEST type: grow r every step, and while the window sum is at least target, record its length and shrink from the left to look for something shorter.
-#O(n) time, O(1) space. Brute force tries every start and end, O(n^2). Prefix sums with binary search is O(n log n), a good second answer.
-
+#Pattern: This is a shortest-valid-subarray problem: expand the window until its sum reaches the target, then shrink it while it remains valid to find the shortest length.
+#- Alternatives I considered: Check every subarray in O(n^2) time. Prefix sums with binary search take O(n log n) time and O(n) space when all numbers are positive.
+#- I'm going with: Use a dynamic window with a running sum. Move r forward, and while the sum is at least target, record the length and remove the leftmost value.
+#- Why it fits: All values are positive, so removing values from the left can only decrease the sum, letting the window safely search for shorter valid subarrays.
+#- Trade off: O(n) time and O(1) space; this approach relies on positive numbers and does not work in general when negatives are allowed.
 #4. Edge cases
 #No window reaches target -> best never changes, return 0.
 #Single element already >= target -> answer 1.
@@ -349,10 +354,11 @@ class Solution:
 #Is memory tight? (The window uses O(1) extra space, the prefix map uses O(n).)
 
 #3. Strategy/method, trade offs
-#Flip the problem: whatever we remove from the two ends adds up to x, so the elements LEFT in the middle form a contiguous subarray summing to total - x.
-#Minimum removals means the LONGEST middle subarray, so find the longest subarray with sum = total - x using a dynamic window, answer = n - that length.
-#O(n) time, O(1) space. Trying every prefix length plus every suffix length is O(n^2) and is the baseline.
-
+#Pattern: This is a longest-subarray transformation problem: instead of choosing what to remove from the ends, find the longest contiguous middle section that can stay.
+#- Alternatives I considered: Try every prefix and suffix combination in O(n^2) time. A prefix-sum hash map takes O(n) time and O(n) space and also works when values can be negative.
+#- I'm going with: Set target = total - x, then use a dynamic window to find the longest subarray with that sum. The minimum number of removals is n minus that window length.
+#- Why it fits: Removing from the two ends leaves one contiguous middle section, and keeping the longest valid middle means removing the fewest elements.
+#- Trade off: O(n) time and O(1) space, but the sliding-window version depends on all numbers being positive.
 #4. Edge cases
 #x bigger than the total -> target is negative, return -1.
 #x equals the total -> target is 0, the middle is empty, answer is n.
@@ -456,9 +462,11 @@ class Solution:
 #Could the string stream in? (The window only needs the current characters, so it still works.)
 
 #3. Strategy/method, trade offs
-#Dynamic window, LONGEST type. Keep a set of the characters in the window. When the new character is already in the set the window is invalid, so shrink from the left until it's gone, then add it and record the length.
-#O(n) time, O(k) space for k distinct characters. Brute force checks every substring, O(n^2) or worse. A last-seen index map lets l jump instead of shrinking one by one.
-
+#Pattern: This is a longest-substring window problem: keep a window with no repeated characters and track the longest valid length.
+#- Alternatives I considered: Check every substring, which takes O(n^2) or more. A last-seen index map can jump the left pointer directly past a repeated character.
+#- I'm going with: Use a set of characters in the current window. When the next character is already present, move l forward and remove characters until the old copy is gone; then add the new character.
+#- Why it fits: The set tells us in O(1) average time whether adding a character would create a repeat, so the window stays valid as it grows.
+#- Trade off: O(n) time and O(k) space for k distinct characters; the last-seen map is also O(n) time but can move l in one step instead of shrinking one character at a time.
 #4. Edge cases
 #Empty string -> 0.
 #All same characters -> 1.
@@ -565,9 +573,11 @@ class Solution:
 #Might a follow up let me flip up to k zeros? (Then I use the window with a zero count, same code with a bigger limit.)
 
 #3. Strategy/method, trade offs
-#Dynamic window, LONGEST type, where "valid" means the window has no zeros. Count zeros as they enter, and while the count is over the limit (0 here) shrink from the left.
-#O(n) time, O(1) space. A plain running streak counter does the same in a simpler way, the window version is the one that generalizes.
-
+#Pattern: This is a longest-valid-window problem where valid means the window contains no zeros; count zeros so the window can be kept valid as it grows.
+#- Alternatives I considered: Use a simple running streak counter for O(n) time and O(1) space. That is shorter for this exact problem but does not extend as directly to allowing k zero flips.
+#- I'm going with: Use a dynamic window and track the number of zeros. When that count exceeds zero, move l forward until the window contains no zeros, then update the longest length.
+#- Why it fits: The number of zeros tells us exactly when the window stops being a run of ones, and shrinking restores the condition before we record its length.
+#- Trade off: O(n) time and O(1) space; the running counter is simpler here, while the window approach adapts to the version that allows up to k zeros.
 #4. Edge cases
 #All ones -> the whole array.
 #All zeros -> 0.
@@ -659,10 +669,11 @@ class Solution:
 #Could prices stream in? (The buy pointer and best profit work online.)
 
 #3. Strategy/method, trade offs
-#Window with l = buy day and r = sell day, r always to the right of l. Walk r forward. If prices[r] is lower than prices[l], that's a better buy day, so l jumps to r.
-#Otherwise, record the profit prices[r] - prices[l].
-#O(n) time, O(1) space. Brute force tries every buy and sell pair, O(n^2).
-
+#Pattern: This is a one-pass minimum-so-far problem: keep the cheapest price seen before the current day and use it to calculate the best possible sale profit.
+#- Alternatives I considered: Try every buy and sell pair in O(n^2) time and O(1) space. A suffix minimum approach also takes O(n) time but uses O(n) extra space.
+#- I'm going with: Scan prices from left to right. If today's price is lower, update the best buy price; otherwise, calculate today's profit and update the maximum.
+#- Why it fits: The buy day must come before the sell day, so the cheapest price seen so far is the only earlier price needed to evaluate each sale day.
+#- Trade off: O(n) time and O(1) space; the scan is efficient because it keeps only the minimum price and best profit rather than storing every possible pair.
 #4. Edge cases
 #Prices only go down -> best stays 0.
 #Single price -> 0.
@@ -739,10 +750,11 @@ class Solution:
 #Could this be a stream? (Then the set is the online answer.)
 
 #3. Strategy/method, trade offs
-#This is the window idea with NO size limit: the window just keeps growing and never shrinks. A set holds everything seen so far, and a repeat means a duplicate.
-#O(n) time, O(n) space. Sorting and comparing neighbors is O(n log n) time with O(1) extra space.
-#Next problem (LC 219) is this exact code with the window capped at k.
-
+#Pattern: This is a duplicate-detection problem: keep the values already seen and return as soon as the current value appears again.
+#- Alternatives I considered: Sort and compare neighboring values in O(n log n) time and O(1) extra space if sorting in place is allowed. Brute force compares every pair in O(n^2) time.
+#- I'm going with: Use a set and scan once. If a value is already in the set, return True; otherwise add it and continue.
+#- Why it fits: A set provides average O(1) membership checks, so the first repeated value is found without comparing it against every earlier value.
+#- Trade off: O(n) time and O(n) space; sorting saves auxiliary space but takes longer and changes the input order.
 #4. Edge cases
 #Empty or single element -> False.
 #Duplicate at the very end -> still caught.
@@ -805,9 +817,11 @@ class Solution:
 #Are the values plain ints, or arbitrary objects? (They'd need to be hashable for the set or map.)
 
 #3. Strategy/method, trade offs
-#Sliding window set of the last k elements. For each r, if nums[r] is already in the window there's a copy within k positions. Otherwise add it, and once the window is too wide remove the oldest element.
-#O(n) time, O(min(n, k)) space. A hash map of value -> last index also works in O(n) space. Brute force checking the next k elements for each index is O(n * k).
-
+#Pattern: This is a nearby-duplicate problem: only the last k elements can form a valid matching pair with the current value, so keep that range in a set.
+#- Alternatives I considered: Use a hash map from value to its latest index in O(n) time and O(n) space. Brute force checks the next k positions for each value in O(n * k) time.
+#- I'm going with: Use a sliding-window set. Check whether nums[r] is already present, add it if not, then remove nums[r - k] once it falls outside the allowed distance.
+#- Why it fits: Any matching value still inside the set is at most k indices away; values older than that can no longer make a valid pair.
+#- Trade off: O(n) time and O(min(n, k)) space; the set uses less memory than the last-seen map when k is much smaller than n.
 #4. Edge cases
 #k = 0 -> an index can't pair with itself, so False (the window is emptied right after each add).
 #Duplicates farther apart than k -> not valid, the old copy already left the window.
