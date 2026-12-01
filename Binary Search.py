@@ -1012,9 +1012,9 @@ class Solution:
 # element in O(log n) time."
 
 #2. Clarifying questions
-#Are all the elements unique? (If duplicates were allowed, as in LC 154, the "compare with the right end" trick can't always discard half, and the worst case becomes O(n).)
-#Can the array be not rotated at all (rotated n times)? (Then the minimum is the first element, and the search should handle it.)
-#Do I need the value only, or the index of the minimum (the rotation count)? (They come from the same search.)
+#Can the array ever be empty? (I read nums[-1] right away, so an empty input would crash; if it's possible I'd guard it and return None or raise.)
+#Was the array sorted ascending before it was rotated? (My check "nums[i] <= nums[-1]" assumes ascending; a descending array would flip every comparison.)
+#Do I need the minimum value only, or also how many times it was rotated? (The index of the minimum is the rotation count, and the same search already finds it.)
 
 #3. Strategy/method, trade offs
 #Pattern: First True binary search, comparing every element with the LAST element.
@@ -1141,9 +1141,9 @@ class Solution:
 # neighbors, treating the outside of the array as negative infinity, in O(log n) time."
 
 #2. Clarifying questions
-#Can there be several peaks, and may I return any one of them? (Yes, any peak is accepted, which is what lets me binary search.)
-#Is it guaranteed that adjacent elements are different? (Yes, that's what makes the "go uphill" argument safe, there are no flat plateaus.)
-#Do I return the index or the value? (The index.)
+#Can the array be empty, and how long can it get? (An empty input has no peak to return, and a huge length is what makes an O(n) scan too slow.)
+#If equal neighbors were ever allowed, would a plateau count as a peak? (My "go uphill" argument relies on neighbors being different; with plateaus I can't always discard half and the worst case drops to O(n).)
+#Will I be asked this many times on the same array? (If so, the index of the global maximum is always a peak, so one O(n) pass up front would make every later query O(1).)
 
 #3. Strategy/method, trade offs
 #Pattern: First True binary search on "is this element bigger than its right neighbor?" (follow the slope uphill).
@@ -1271,9 +1271,9 @@ class Solution:
 # the number of COMPLETE rows we can build."
 
 #2. Clarifying questions
-#Can n be 0 or very large? (n up to 2^31 - 1 is the typical limit, so an O(n) simulation is too slow and I want something logarithmic or constant.)
-#Does the last row count if it's only partly filled? (No, only complete rows are counted.)
-#Is a closed-form formula acceptable, or do they want the search approach? (I'd mention the formula, but binary search avoids floating point trouble.)
+#What range can n be in? (If it can go past 32 bits, I'd use a long in Java or C++ for k * (k + 1) / 2 so the multiplication doesn't overflow. Python is fine.)
+#Can n be 0? (Then no row is complete and the answer is 0, so I'd make sure my search bounds handle it.)
+#Is a closed-form formula acceptable, or do they want to see a search? (The formula is O(1) but leans on floating point or an exact integer root, so I'd show the search first and mention the formula as an optimization.)
 
 #3. Strategy/method, trade offs
 #Pattern: First True binary search on the answer (the number of rows).
@@ -1402,9 +1402,9 @@ class Solution:
 # exponent or square root function."
 
 #2. Clarifying questions
-#Do I round down (truncate the decimal part), or round to the nearest? (Round down, so the answer is the largest integer whose square is <= x.)
-#Is x ever negative? (No, it's non-negative, so 0 is valid and its answer is 0.)
-#How big can x get, and am I worried about mid * mid overflowing? (In Python no, but in Java or C++ I'd compare mid <= x // mid or use a long.)
+#How large can x be? (If it can exceed 32 bits I still use x + 1 as the upper bound, and in Java or C++ I'd compare mid > x / mid so mid * mid never overflows.)
+#Can I stay in exact integer math, or are floating point operations fine? (Floats can be off by one right next to perfect squares, so I'd rather stay in integers.)
+#If a follow-up wants decimal digits, how many? (Rounding down is a pure integer search, but decimals turn it into a search on floats that stops at a tolerance like 1e-6.)
 
 #3. Strategy/method, trade offs
 #Pattern: First True binary search on the answer (find the first number whose square is bigger than x).
