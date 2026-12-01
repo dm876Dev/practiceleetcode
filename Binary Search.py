@@ -3,32 +3,32 @@
 #Everything below is built from my two templates, so I'm pasting them here as the reference.
 #
 #TEMPLATE 1: Classic binary search (find an exact target)
-   def binary_search(arr: list, target: int):
-       left, right = 0, len(arr) - 1  # initialize left and right pointers at the ends of the array
-       while left <= right:  # while they haven't crossed (= includes the case where they point at the same element)
-           mid = (left + right) // 2  # find the middle index
-           if arr[mid] == target:  # check if the middle element is the target
-               return mid  # we found our target!
-           elif arr[mid] < target:  # middle element is smaller than target
-               left = mid + 1  # search the right half -> shift left to 1 past mid
-           else:  # middle element is larger than target
-               right = mid - 1  # search the left half -> shift right to 1 prior to mid
-       return -1  # target is not in the array!
+#   def binary_search(arr: list, target: int):
+#       left, right = 0, len(arr) - 1  # initialize left and right pointers at the ends of the array
+#       while left <= right:  # while they haven't crossed (= includes the case where they point at the same element)
+#           mid = (left + right) // 2  # find the middle index
+#           if arr[mid] == target:  # check if the middle element is the target
+#               return mid  # we found our target!
+#           elif arr[mid] < target:  # middle element is smaller than target
+#               left = mid + 1  # search the right half -> shift left to 1 past mid
+#           else:  # middle element is larger than target
+#               right = mid - 1  # search the left half -> shift right to 1 prior to mid
+#       return -1  # target is not in the array!
 #
 #TEMPLATE 2: Binary search on a monotonic condition (First True binary search)
-   The condition only changes in ONE direction, like [False, False, False, True, True, True].
-   We're looking for the FIRST True, not just any True, so when we find one we keep searching earlier.
-   def binary_search(arr, target):
-       left, right = 0, len(arr) - 1
-       first_true_index = -1  # best candidate so far; -1 means no True was found
-       while left <= right:
-           mid = (left + right) // 2
-           if feasible(mid):  # does mid satisfy the condition (True or False)
-               first_true_index = mid  # store it as the best candidate so far
-               right = mid - 1  # keep exploring earlier indexes to find the FIRST True
-           else:
-               left = mid + 1  # not feasible, search the right half
-       return first_true_index  # first True index, or -1 if no valid candidate was found
+#   The condition only changes in ONE direction, like [False, False, False, True, True, True].
+#   We're looking for the FIRST True, not just any True, so when we find one we keep searching earlier.
+#   def binary_search(arr, target):
+#       left, right = 0, len(arr) - 1
+#       first_true_index = -1  # best candidate so far; -1 means no True was found
+#       while left <= right:
+#           mid = (left + right) // 2
+#           if feasible(mid):  # does mid satisfy the condition (True or False)
+#               first_true_index = mid  # store it as the best candidate so far
+#               right = mid - 1  # keep exploring earlier indexes to find the FIRST True
+#           else:
+#               left = mid + 1  # not feasible, search the right half
+#       return first_true_index  # first True index, or -1 if no valid candidate was found
 
 #Layout for every problem: restate -> clarifying questions -> strategy -> edge cases -> (pseudocode if complex) ->
 #1st solution -> logic recap -> time/space -> interview follow ups -> then the alternate solutions the same way.
@@ -731,7 +731,7 @@ class Solution:
 #3. Strategy/method, trade offs
 #Pattern: Binary search on the answer (search for an integer root whose square equals num).
 #Why it fits: As the candidate root increases, its square also increases, so I can eliminate half the possible roots each time.
-#- Alternatives: Try every possible root, O(sqrt(n)), or use Newton's method to approximate the square root.
+#- Alternatives: Try every possible root, O(n^0.5), or use Newton's method to approximate the square root.
 #- I'm going with binary search because it gives O(log n) time.
 #- Trade off: Requires integer comparisons and multiple iterations; Newton's method typically converges faster in practice.
 
@@ -819,7 +819,7 @@ class Solution:
         x = num  #start from a guess that's definitely >= the root
         while x * x > num:  #keep improving while the guess is too big
             x = (x + num // x) // 2  #average the guess with num / guess, the new guess is always closer to the true root
-        return x * x == num  #the loop stops at floor(sqrt(num)), check whether it's exact
+        return x * x == num  #the loop stops at the integer root of num (rounded down), check whether it's exact
 
 # 3rd Solution Logic:
 # - Start with x = num as an initial estimate of the square root.
@@ -834,7 +834,7 @@ class Solution:
 # Interview follow ups on the 3rd solution:
 #
 # Q: Why does the loop stop on x * x <= num?
-# A: Starting above the root and always moving down, the first time x * x is no longer greater than num, x is exactly floor(sqrt(num)). Integer division makes sure it never undershoots below that.
+# A: Starting above the root and always moving down, the first time x * x is no longer greater than num, x is exactly the integer root of num (rounded down). Integer division makes sure it never undershoots below that.
 #
 # Q: Why is this faster than binary search?
 # A: Newton's method roughly doubles the number of correct digits every step, while binary search gains one bit per step. For interview constraints both are fine, binary search is simpler to get right.
@@ -1002,3 +1002,531 @@ class Solution:
 # Q: Why is this not accepted for the problem?
 # A: The problem demands O(log n), and in the worst case, like [8,8,8,8,8], the expansion is linear. Two boundary binary searches avoid that.
 
+
+# ======================================================================================================
+#8. Find Minimum in Rotated Sorted Array (LC 153)
+# ======================================================================================================
+
+#1. Restate the problem
+#"So we're given a sorted array of unique elements that was rotated at some unknown pivot, like [3,4,5,1,2], and we need to return the minimum
+# element in O(log n) time."
+
+#2. Clarifying questions
+#Are all the elements unique? (If duplicates were allowed, as in LC 154, the "compare with the right end" trick can't always discard half, and the worst case becomes O(n).)
+#Can the array be not rotated at all (rotated n times)? (Then the minimum is the first element, and the search should handle it.)
+#Do I need the value only, or the index of the minimum (the rotation count)? (They come from the same search.)
+
+#3. Strategy/method, trade offs
+#Pattern: First True binary search, comparing every element with the LAST element.
+#Why it fits: In a rotated sorted array, everything in the right sorted piece is <= nums[-1] and everything in the left sorted piece is > nums[-1], so the condition goes [False, False, True, True, True] and the first True is the minimum.
+#- Alternatives: Scan every element for the min, O(n), or sort the array, O(n log n).
+#- I'm going with binary search because the rotation point splits the array into two sorted pieces, so I can throw away half each time and get O(log n).
+#- Trade off: Relies on unique values (or at least a clear rotation point) and a sorted-then-rotated array.
+
+#4. Edge cases
+#Single element -> that element is the minimum (it's <= nums[-1], itself).
+#Array not rotated, like [1,2,3,4,5] -> every element is <= the last one, so the first True is index 0 and the minimum is nums[0].
+#Rotated by one, like [5,1,2,3,4] or [2,3,4,5,1] -> the pivot sits at the edge, and the same condition still finds it.
+#Two elements, like [2,1] -> works because nums[0] > nums[-1] while nums[1] <= nums[-1].
+
+#PSEUDOCODE
+# FUNCTION findMin(nums):
+#     left = 0, right = len(nums) - 1, first_true_index = -1
+#     WHILE left <= right:
+#         mid = (left + right) // 2
+#         IF nums[mid] <= nums[last]:            # mid is in the right sorted piece, so it could be the minimum
+#             first_true_index = mid, right = mid - 1     # keep looking earlier for the true start of that piece
+#         ELSE: left = mid + 1                    # mid is in the left (bigger) piece, the min is to the right
+#     RETURN nums[first_true_index]
+
+#1st solution- First True Template (compare with the last element)
+from typing import List
+class Solution:
+    def findMin(self, nums: List[int]) -> int:
+        # Time: O(log n), Space: O(1)
+        left, right = 0, len(nums) - 1
+        first_true_index = -1  #first index that sits in the right sorted piece, that's the minimum
+
+        def feasible(i):  #is nums[i] in the right sorted piece (small side)?
+            return nums[i] <= nums[-1]  #everything in the right piece is <= the last element, everything in the left piece is bigger than it
+
+        while left <= right:
+            mid = (left + right) // 2
+            if feasible(mid):  #mid is on the small side, the minimum is at mid or earlier
+                first_true_index = mid  #candidate
+                right = mid - 1  #keep checking earlier indexes
+            else:  #mid is on the big side, so the minimum is further right
+                left = mid + 1
+
+        return nums[first_true_index]  #first True is the start of the right sorted piece, which holds the minimum
+
+# 1st Solution Logic:
+# - The rotation splits the array into a bigger left piece and a smaller right piece, and the last element always belongs to the smaller piece.
+# - So nums[i] <= nums[-1] is False for the whole left piece and True for the whole right piece, which is a monotonic condition.
+# - If the middle value is <= the last value, save it and search earlier for the start of the small piece. Otherwise move right, past the big piece.
+# - The first True index is where the small piece begins, which is where the array wraps around, so that value is the minimum.
+# Tracing [4,5,6,7,0,1,2]: last=2. mid=3 -> 7<=2 False, left=4. mid=5 -> 1<=2 True, store 5, right=4. mid=4 -> 0<=2 True, store 4, right=3. Loop ends -> nums[4] = 0.
+# Tracing [1,2,3,4,5] (not rotated): last=5. mid=2 -> 3<=5 True, store 2, right=1. mid=0 -> 1<=5 True, store 0, right=-1. Loop ends -> nums[0] = 1.
+
+#- Time: O(log n)  Every iteration discards half of the window.
+#- Space: O(1)  Only a few index variables.
+
+# Interview follow ups on the 1st solution:
+#
+# Q: Why compare with the last element instead of the first?
+# A: The last element always belongs to the small (right) piece, whether or not the array is rotated, so it gives a clean True/False split. The first element is the biggest in a rotated array but also the smallest in an unrotated one, so comparing with it needs a special case.
+#
+# Q: What changes if the array has duplicates (LC 154)?
+# A: When nums[mid] == nums[right] I can't tell which side the minimum is on, so I can only safely shrink by one (right -= 1). The average case is still fast, but the worst case, like all equal values, becomes O(n).
+#
+#2nd Solution- Converging Pointers (left < right)
+from typing import List
+class Solution:
+    def findMin(self, nums: List[int]) -> int:
+        # Time: O(log n), Space: O(1)
+        left, right = 0, len(nums) - 1  #squeeze the window until one element is left
+        while left < right:
+            mid = (left + right) // 2
+            if nums[mid] > nums[right]:  #mid is in the big left piece, so the minimum must be to the right of mid
+                left = mid + 1
+            else:  #mid is in the small right piece, mid itself could be the minimum, so keep it
+                right = mid
+        return nums[left]  #the window shrank to the minimum
+
+# 2nd Solution Logic:
+# - Keep a window from left to right and compare the middle value with the value at right.
+# - If nums[mid] is bigger than nums[right], a drop must happen somewhere after mid, so the minimum is to the right and left moves to mid + 1.
+# - Otherwise the section from mid to right is already in order, so the minimum is at mid or earlier. Move right to mid and keep mid in the window.
+# - Continue until left meets right. That position holds the minimum.
+# Tracing [3,4,5,1,2]: mid=2 -> 5>2 so left=3. mid=3 -> 1>2 False so right=3. left == right -> nums[3] = 1.
+
+#- Time: O(log n)  The window halves each time.
+#- Space: O(1)  Two pointers.
+
+# Interview follow ups on the 2nd solution:
+#
+# Q: Why right = mid and not mid - 1 here?
+# A: Because mid itself might be the minimum. Dropping it could throw the answer away, so it stays in the window and the loop condition is left < right so it still ends.
+#
+#3rd Solution- Linear Scan (baseline)
+from typing import List
+class Solution:
+    def findMin(self, nums: List[int]) -> int:
+        # Time: O(n), Space: O(1)
+        res = nums[0]
+        for num in nums:  #look at every element once
+            res = min(res, num)  #keep the smallest one seen so far
+        return res
+
+# 3rd Solution Logic:
+# - Start with the first element as the current minimum.
+# - Check every element and keep the smallest value seen.
+# - This ignores the rotation completely, so it's correct but checks everything.
+
+#- Time: O(n)  Every element is checked once.
+#- Space: O(1)  One variable.
+
+# Interview follow ups on the 3rd solution:
+#
+# Q: Why not just use this?
+# A: The problem asks for O(log n). This is a correct baseline, but it doesn't use the sorted-then-rotated structure.
+
+
+# ======================================================================================================
+#9. Find Peak Element (LC 162)
+# ======================================================================================================
+
+#1. Restate the problem
+#"So we're given an array where neighboring elements are never equal, and we need to return the index of ANY peak, an element strictly greater than its
+# neighbors, treating the outside of the array as negative infinity, in O(log n) time."
+
+#2. Clarifying questions
+#Can there be several peaks, and may I return any one of them? (Yes, any peak is accepted, which is what lets me binary search.)
+#Is it guaranteed that adjacent elements are different? (Yes, that's what makes the "go uphill" argument safe, there are no flat plateaus.)
+#Do I return the index or the value? (The index.)
+
+#3. Strategy/method, trade offs
+#Pattern: First True binary search on "is this element bigger than its right neighbor?" (follow the slope uphill).
+#Why it fits: If nums[mid] < nums[mid + 1] the slope goes up to the right, and since the far right edge counts as negative infinity, a peak must exist to the right. If it goes down, a peak exists at mid or to its left. Either way I can throw away half.
+#- Alternatives: Scan every element and check its neighbors, O(n), which is simple but doesn't use the O(log n) hint.
+#- I'm going with binary search because following the upward slope always leads to a peak, so half of the array can be discarded each step.
+#- Trade off: It finds some peak, not necessarily the largest one. If the question asked for the global maximum, only a full scan would work.
+
+#4. Edge cases
+#Single element -> index 0, it's a peak because both sides are negative infinity.
+#Strictly increasing array -> the peak is the last element (the last index is treated as True by default).
+#Strictly decreasing array -> the peak is the first element.
+#Several peaks -> any one is valid, the search just converges to one of them.
+
+#PSEUDOCODE
+# FUNCTION findPeakElement(nums):
+#     left = 0, right = len(nums) - 1, first_true_index = -1
+#     FUNCTION feasible(i):
+#         RETURN i is the last index OR nums[i] > nums[i + 1]      # going downhill (or at the edge) means a peak is here or earlier
+#     WHILE left <= right:
+#         mid = (left + right) // 2
+#         IF feasible(mid): first_true_index = mid, right = mid - 1
+#         ELSE: left = mid + 1                                       # still going uphill, the peak is further right
+#     RETURN first_true_index
+
+#1st solution- First True Template on "bigger than the next element"
+from typing import List
+class Solution:
+    def findPeakElement(self, nums: List[int]) -> int:
+        # Time: O(log n), Space: O(1)
+        left, right = 0, len(nums) - 1
+        first_true_index = -1  #the first index where we are going downhill, which is a peak
+
+        def feasible(i):  #are we past the uphill slope at i?
+            return i == len(nums) - 1 or nums[i] > nums[i + 1]  #the last index is True by default (the right edge is negative infinity), otherwise True when the next element is smaller
+
+        while left <= right:
+            mid = (left + right) // 2
+            if feasible(mid):  #going downhill (or at the end), so a peak is at mid or somewhere earlier
+                first_true_index = mid  #candidate
+                right = mid - 1  #look for an earlier peak
+            else:  #still going uphill, a peak must be to the right
+                left = mid + 1
+
+        return first_true_index
+
+# 1st Solution Logic:
+# - Check whether the middle element is bigger than the one after it. The last index counts as True because everything after it is negative infinity.
+# - If it is, the array is going down there, so a peak is at mid or earlier: save mid and search left.
+# - If it isn't, the array is going up there, so a peak must be somewhere to the right: move left to mid + 1.
+# - When the pointers cross, the saved index is a peak: its left neighbor was smaller (we moved past it going uphill) and its right neighbor is smaller (that's why it was True).
+# Tracing [1,2,1,3,5,6,4]: mid=3 -> 3>5 False, left=4. mid=5 -> 6>4 True, store 5, right=4. mid=4 -> 5>6 False, left=5. Loop ends -> index 5 (value 6).
+# Tracing [1,2,3,1]: mid=1 -> 2>3 False, left=2. mid=2 -> 3>1 True, store 2, right=1. Loop ends -> index 2 (value 3).
+
+#- Time: O(log n)  Half of the window is discarded each iteration.
+#- Space: O(1)  Only a few index variables.
+
+# Interview follow ups on the 1st solution:
+#
+# Q: Why is it correct to throw away the left half when nums[mid] < nums[mid + 1]?
+# A: The array goes up at mid, and the right edge is negative infinity, so it has to come back down somewhere to the right. The highest point reached along the way is a peak, so a peak exists on the right.
+#
+# Q: Does this return the biggest peak?
+# A: No, it returns some peak. The problem allows any peak, and that freedom is exactly what makes O(log n) possible.
+#
+#2nd Solution- Converging Pointers (left < right)
+from typing import List
+class Solution:
+    def findPeakElement(self, nums: List[int]) -> int:
+        # Time: O(log n), Space: O(1)
+        left, right = 0, len(nums) - 1  #squeeze the window until one index is left
+        while left < right:
+            mid = (left + right) // 2  #mid < right, so mid + 1 is always in range
+            if nums[mid] < nums[mid + 1]:  #going uphill, the peak is to the right of mid
+                left = mid + 1
+            else:  #going downhill, mid itself could be the peak, so keep it
+                right = mid
+        return left  #the window shrank to one index, which is a peak
+
+# 2nd Solution Logic:
+# - Compare the middle element with the one right after it.
+# - If the next element is bigger, moving right leads uphill, so a peak exists to the right and left moves to mid + 1.
+# - Otherwise the array goes down after mid, so mid or something to its left is a peak. Move right to mid and keep mid.
+# - When left equals right, that index is a peak, and it's the one to return.
+# Tracing [1,2,1,3,5,6,4]: mid=3 -> 3<5 so left=4. mid=5 -> 6<4 False so right=5. mid=4 -> 5<6 so left=5. left == right -> 5.
+
+#- Time: O(log n)  The window halves each iteration.
+#- Space: O(1)  Two pointers.
+
+# Interview follow ups on the 2nd solution:
+#
+# Q: Why is nums[mid + 1] safe to read?
+# A: The loop only runs when left < right, so mid is at most right - 1 and mid + 1 is at most right, which is inside the array.
+#
+#3rd Solution- Linear Scan (baseline)
+from typing import List
+class Solution:
+    def findPeakElement(self, nums: List[int]) -> int:
+        # Time: O(n), Space: O(1)
+        for i in range(len(nums) - 1):  #check every element against the one after it
+            if nums[i] > nums[i + 1]:  #the first place we start going downhill is a peak (we came up to it, or it's the first element)
+                return i
+        return len(nums) - 1  #never went downhill, so the last element is the peak
+
+# 3rd Solution Logic:
+# - Walk through the array from the left and compare each element with the next one.
+# - The first time the next element is smaller, the current element is a peak, because the previous elements were all going up (or it is the first element).
+# - If we never find a drop, the array is strictly increasing, so the last element is the peak.
+
+#- Time: O(n)  In the worst case, like a strictly increasing array, we check every element.
+#- Space: O(1)  No extra memory.
+
+# Interview follow ups on the 3rd solution:
+#
+# Q: Why is this not the expected answer?
+# A: The problem asks for O(log n). The linear scan is correct and a good baseline, but binary search on the slope is faster.
+
+
+# ======================================================================================================
+#10. Arranging Coins (LC 441)
+# ======================================================================================================
+
+#1. Restate the problem
+#"So we're given n coins, and we want to build a staircase where row k needs exactly k coins, filling rows in order 1, 2, 3, ..., and we need to return
+# the number of COMPLETE rows we can build."
+
+#2. Clarifying questions
+#Can n be 0 or very large? (n up to 2^31 - 1 is the typical limit, so an O(n) simulation is too slow and I want something logarithmic or constant.)
+#Does the last row count if it's only partly filled? (No, only complete rows are counted.)
+#Is a closed-form formula acceptable, or do they want the search approach? (I'd mention the formula, but binary search avoids floating point trouble.)
+
+#3. Strategy/method, trade offs
+#Pattern: First True binary search on the answer (the number of rows).
+#Why it fits: Building k full rows costs k * (k + 1) / 2 coins, and that cost only goes up as k goes up, so "is k rows too many?" goes [False, False, True, True] and I can search for the boundary.
+#- Alternatives: Subtract 1, 2, 3, ... from n until it can't be done, O(root n) time, or use the quadratic formula with an integer square root, O(1).
+#- I'm going with binary search because it's O(log n) and uses exact integer math, so no floating point errors.
+#- Trade off: Slower than the O(1) formula, but simpler to get right and it generalizes to similar "how many fit" problems.
+
+#4. Edge cases
+#n = 1 -> one row of 1 coin is complete, so the answer is 1.
+#n = 2 -> row 1 uses 1 coin, row 2 needs 2 but only 1 is left, so the answer is 1.
+#n = 3 -> rows 1 and 2 use 3 coins exactly, so the answer is 2.
+#Large n like 2147483647 -> k * (k + 1) // 2 is fine in Python. In Java or C++ I'd use a long to avoid overflow.
+
+#PSEUDOCODE
+# FUNCTION arrangeCoins(n):
+#     left = 1, right = n + 1, first_true_index = -1          # n + 1 rows is always too many, so a True always exists
+#     FUNCTION feasible(k): RETURN k * (k + 1) // 2 > n        # k full rows would need MORE coins than we have
+#     WHILE left <= right:
+#         mid = (left + right) // 2
+#         IF feasible(mid): first_true_index = mid, right = mid - 1
+#         ELSE: left = mid + 1
+#     RETURN first_true_index - 1                                # the last k that still fit is right before the first one that doesn't
+
+#1st solution- First True Template (first row count that costs too many coins)
+class Solution:
+    def arrangeCoins(self, n: int) -> int:
+        # Time: O(log n), Space: O(1)
+        left, right = 1, n + 1  #candidate row counts, n + 1 rows always costs more than n coins so the search always finds a True
+        first_true_index = -1  #smallest number of rows that needs MORE than n coins
+
+        def feasible(k):  #would k full rows need more coins than we have?
+            return k * (k + 1) // 2 > n  #sum 1 + 2 + ... + k
+
+        while left <= right:
+            mid = (left + right) // 2
+            if feasible(mid):  #too many rows, so the answer is below mid, but mid is a candidate for the first "too many"
+                first_true_index = mid
+                right = mid - 1  #look for a smaller row count that is also too many
+            else:  #mid rows still fit, so more rows might fit too
+                left = mid + 1
+
+        return first_true_index - 1  #one fewer row than the first count that doesn't fit
+
+# 1st Solution Logic:
+# - Building k complete rows costs k * (k + 1) / 2 coins. Define the condition "that cost is greater than n" - it's False for small k and True for large k.
+# - Search k from 1 through n + 1. If mid rows cost more than n, save mid and search smaller counts; if they fit, search larger counts.
+# - The first True is the smallest row count that doesn't fit, so the number of complete rows is one less than that.
+# - Starting right at n + 1 guarantees at least one True exists, so first_true_index is never -1.
+# Tracing n=5: left=1, right=6. mid=3 -> 6>5 True, store 3, right=2. mid=1 -> 1>5 False, left=2. mid=2 -> 3>5 False, left=3. Loop ends -> 3-1 = 2.
+# Tracing n=8: mid=5 -> 15>8 True, store 5, right=4. mid=2 -> 3 False, left=3. mid=3 -> 6>8 False, left=4. mid=4 -> 10>8 True, store 4, right=3. Loop ends -> 4-1 = 3.
+
+#- Time: O(log n)  The range of candidate row counts is halved each iteration.
+#- Space: O(1)  A few integers.
+
+# Interview follow ups on the 1st solution:
+#
+# Q: Why start right at n + 1 and not n?
+# A: With right = n, the case n = 1 never finds a True, since 1 row costs exactly 1 coin, and first_true_index would stay -1. n + 1 rows always cost more than n coins, so a True is guaranteed.
+#
+# Q: Can you shrink the upper bound?
+# A: Yes. k * (k + 1) / 2 > n becomes true by about k = 2 * root n, so the bound could be much smaller, but it doesn't change the big O.
+#
+#2nd Solution- Classic Template (largest k whose total is <= n)
+class Solution:
+    def arrangeCoins(self, n: int) -> int:
+        # Time: O(log n), Space: O(1)
+        left, right = 1, n  #candidate row counts
+        while left <= right:
+            mid = (left + right) // 2
+            coins = mid * (mid + 1) // 2  #coins needed for mid full rows
+            if coins == n:  #mid rows use exactly all the coins
+                return mid
+            elif coins < n:  #mid rows fit with coins to spare, try more rows
+                left = mid + 1
+            else:  #mid rows need too many coins, try fewer rows
+                right = mid - 1
+        return right  #when the pointers cross, right is the largest row count that still fits
+
+# 2nd Solution Logic:
+# - Pick the middle row count and compute the coins needed for that many full rows.
+# - If it equals n exactly, return it. If it's less than n, more rows may fit, so move left. If it's more than n, move right down.
+# - If no exact match exists, the pointers cross with right sitting on the largest row count whose cost is still <= n, and left on the first one that costs too much.
+# - Return right, which is the number of complete rows.
+# Tracing n=5: mid=3 -> 6>5 so right=2. mid=1 -> 1<5 so left=2. mid=2 -> 3<5 so left=3. Loop ends, right=2 -> answer 2.
+
+#- Time: O(log n)  Half of the candidates are dropped each time.
+#- Space: O(1)  A few integers.
+
+# Interview follow ups on the 2nd solution:
+#
+# Q: Why return right and not left?
+# A: When the loop ends, left has moved just past the last row count that fits, so right is the largest count with cost <= n. Returning left would be one too many.
+#
+#3rd Solution- Math Formula
+import math
+class Solution:
+    def arrangeCoins(self, n: int) -> int:
+        # Time: O(1), Space: O(1)
+        return (math.isqrt(8 * n + 1) - 1) // 2  #solve k * (k + 1) / 2 <= n for the largest whole k using an exact integer root
+
+# 3rd Solution Logic:
+# - Complete rows k must satisfy k * (k + 1) / 2 <= n, which rearranges to k^2 + k - 2n <= 0.
+# - The positive root of that quadratic is (-1 + root(1 + 8n)) / 2, and we want the largest whole number not above it.
+# - Use math.isqrt (an exact integer root) so there is no floating point rounding, then floor with integer division.
+# Tracing n=5: 8*5+1=41, isqrt(41)=6, (6-1)//2 = 2. Tracing n=8: 65, isqrt=8, (8-1)//2 = 3.
+
+#- Time: O(1)  A fixed number of arithmetic operations.
+#- Space: O(1)  No extra memory.
+
+# Interview follow ups on the 3rd solution:
+#
+# Q: Why not math.sqrt?
+# A: The float version can round the wrong way for large n and give an answer that is off by one. math.isqrt is exact for integers.
+#
+# Q: Is this better than binary search?
+# A: It's faster, but you need to know the formula and the rounding pitfalls. In an interview I'd mention it as an optimization after showing the search.
+
+
+# ======================================================================================================
+#11. Sqrt(x) (LC 69)
+# ======================================================================================================
+
+#1. Restate the problem
+#"So we're given a non-negative integer x, and we need to return the square root of x rounded DOWN to the nearest integer, without using a built in
+# exponent or square root function."
+
+#2. Clarifying questions
+#Do I round down (truncate the decimal part), or round to the nearest? (Round down, so the answer is the largest integer whose square is <= x.)
+#Is x ever negative? (No, it's non-negative, so 0 is valid and its answer is 0.)
+#How big can x get, and am I worried about mid * mid overflowing? (In Python no, but in Java or C++ I'd compare mid <= x // mid or use a long.)
+
+#3. Strategy/method, trade offs
+#Pattern: First True binary search on the answer (find the first number whose square is bigger than x).
+#Why it fits: Squares only grow as the number grows, so "mid * mid > x" goes [False, False, True, True] and I can search for the boundary. The answer is one before the first True.
+#- Alternatives: Try 1, 2, 3, ... until the square passes x, O(root x), or use Newton's method for faster convergence.
+#- I'm going with binary search because it's O(log x) with simple integer math.
+#- Trade off: Newton's method usually needs fewer iterations, but binary search is easier to get right and explain.
+
+#4. Edge cases
+#x = 0 -> answer is 0.
+#x = 1 -> answer is 1.
+#x = 8 -> 2 (since 2*2 = 4 <= 8 < 9 = 3*3), the decimal part 2.828... is cut off.
+#Perfect squares like x = 16 -> exactly 4.
+#Large x like 2147395599 -> works in about 31 steps.
+
+#PSEUDOCODE
+# FUNCTION mySqrt(x):
+#     left = 0, right = x + 1, first_true_index = -1            # x + 1 always squares to more than x, so a True always exists
+#     FUNCTION feasible(k): RETURN k * k > x                     # k is too big to be the answer
+#     WHILE left <= right:
+#         mid = (left + right) // 2
+#         IF feasible(mid): first_true_index = mid, right = mid - 1
+#         ELSE: left = mid + 1
+#     RETURN first_true_index - 1                                 # the largest number whose square is still <= x
+
+#1st solution- First True Template (first number whose square is too big)
+class Solution:
+    def mySqrt(self, x: int) -> int:
+        # Time: O(log x), Space: O(1)
+        left, right = 0, x + 1  #candidate answers, x + 1 always squares to more than x so the search always finds a True
+        first_true_index = -1  #smallest number whose square is bigger than x
+
+        def feasible(k):  #is k too big (its square passes x)?
+            return k * k > x
+
+        while left <= right:
+            mid = (left + right) // 2
+            if feasible(mid):  #mid is too big, but it's the best "first too big" so far
+                first_true_index = mid
+                right = mid - 1  #look for a smaller number that is also too big
+            else:  #mid * mid <= x, so mid could be the answer, try bigger
+                left = mid + 1
+
+        return first_true_index - 1  #the number right before the first one that is too big
+
+# 1st Solution Logic:
+# - Define the condition "k * k > x". It's False for small numbers and True once k gets too big.
+# - Search from 0 through x + 1. If the middle square is bigger than x, save it and look for a smaller one. If not, move right.
+# - The first True is the smallest number whose square is above x, so the integer root (rounded down) is that value minus 1.
+# - Starting right at x + 1 guarantees a True exists, including for x = 0 and x = 1.
+# Tracing x=8: left=0, right=9. mid=4 -> 16>8 True, store 4, right=3. mid=1 -> 1>8 False, left=2. mid=2 -> 4>8 False, left=3. mid=3 -> 9>8 True, store 3, right=2. Loop ends -> 3-1 = 2.
+# Tracing x=0: left=0, right=1. mid=0 -> 0>0 False, left=1. mid=1 -> 1>0 True, store 1, right=0. Loop ends -> 1-1 = 0.
+
+#- Time: O(log x)  The range of candidates is halved each iteration.
+#- Space: O(1)  A few integers.
+
+# Interview follow ups on the 1st solution:
+#
+# Q: Why return first_true_index - 1?
+# A: The first True is the smallest number that's too big, so the one just before it is the largest number that still fits, which is the rounded down root.
+#
+# Q: Can mid * mid overflow?
+# A: Not in Python. In Java or C++ I'd write mid > x / mid instead of mid * mid > x, so that nothing exceeds x, or use a 64-bit long.
+#
+#2nd Solution- Classic Template (return right after the loop)
+class Solution:
+    def mySqrt(self, x: int) -> int:
+        # Time: O(log x), Space: O(1)
+        left, right = 0, x  #candidate answers
+        while left <= right:
+            mid = (left + right) // 2
+            square = mid * mid
+            if square == x:  #perfect square, exact answer
+                return mid
+            elif square < x:  #mid is small enough, so the answer is mid or bigger
+                left = mid + 1
+            else:  #mid is too big
+                right = mid - 1
+        return right  #no exact match, right ends on the largest number whose square is <= x
+
+# 2nd Solution Logic:
+# - Check the middle candidate and square it.
+# - An exact match is returned right away. If the square is too small, move left up. If it's too big, move right down.
+# - If there's no exact match, left and right cross. Left has moved just past the last number that fits, so right is the largest integer whose square is <= x.
+# - Return right, which is x's root rounded down.
+# Tracing x=8: mid=4 -> 16>8 right=3. mid=1 -> 1<8 left=2. mid=2 -> 4<8 left=3. mid=3 -> 9>8 right=2. Loop ends -> return 2.
+
+#- Time: O(log x)  Half of the candidates are removed each iteration.
+#- Space: O(1)  A few integers.
+
+# Interview follow ups on the 2nd solution:
+#
+# Q: Why return right instead of left?
+# A: When the loop ends left = right + 1, and left is the first number that is too big. The answer must still fit, so it's right.
+#
+# Q: What if they wanted decimals (like 2.828)?
+# A: Binary search on floating point values: keep halving between low and high until the interval is smaller than a tolerance like 1e-6. The structure is the same, but the stopping condition is based on precision rather than crossing pointers.
+#
+#3rd Solution- Newton's Method
+class Solution:
+    def mySqrt(self, x: int) -> int:
+        # Time: O(log x), Space: O(1)
+        if x == 0:  #avoids dividing by 0 below
+            return 0
+        r = x  #start from a guess that's definitely >= the root
+        while r * r > x:  #keep improving while the guess is too big
+            r = (r + x // r) // 2  #average the guess with x / guess, the new guess is always closer to the true root
+        return r  #the loop stops at the root rounded down
+
+# 3rd Solution Logic:
+# - Start with r = x as a first estimate, handling x = 0 separately so we never divide by zero.
+# - While r * r is still bigger than x, replace r with the average of r and x // r. Each step lands much closer to the true root.
+# - Stop as soon as r * r <= x. Because we started above the root and integer division never undershoots, this r is the root rounded down.
+# Tracing x=8: r=8 -> 64>8, r=(8+1)//2=4. 16>8, r=(4+2)//2=3. 9>8, r=(3+2)//2=2. 4>8 False -> return 2.
+
+#- Time: O(log x)  The number of correct digits roughly doubles each step, so it takes very few iterations.
+#- Space: O(1)  One variable.
+
+# Interview follow ups on the 3rd solution:
+#
+# Q: Why does the loop never undershoot the answer?
+# A: Starting above the root and only ever moving down, the first time r * r is no longer greater than x, r is the root rounded down. Integer division makes sure each step rounds down rather than overshooting below it.
+#
+# Q: Binary search or Newton in an interview?
+# A: Binary search is easier to write and explain without bugs. Newton is a good follow up to mention because it converges much faster.
